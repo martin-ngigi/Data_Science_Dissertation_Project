@@ -68,6 +68,9 @@ hold only aggregates, model scores and trained models:
 
 | Path | Contents | Made by |
 |---|---|---|
+| `research/results/stats.json` | Weighted shares, odds ratios and mediation results (research questions 1 to 3) | `research/stats.py` |
+| `research/results/transfers.json` | Cash-transfer check | `research/transfers.py` |
+| `research/results/ml_dig_excl.json`, `ml_fin_excl.json` | Model scores and fairness by group (research questions 4 and 5) | `research/ml.py` |
 | `research/results/chart_data.json` | Weighted shares, ranges and breakdowns behind the API | `research/chart_data.py` |
 | `research/results/pwd_models.json` | Results of the models for persons with disabilities | `research/pwd_models.py` |
 | `research/results/*.png` | Figures for the dissertation | `research/figures.py`, `research/extra_figs.py`, `research/more_figures.py` |
