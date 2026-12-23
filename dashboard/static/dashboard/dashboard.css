@@ -112,6 +112,7 @@ main > .card + .card, .grid + .card, .card + .grid, .grid + .grid { margin-top: 
 .about dt { font-weight: 600; margin-top: .875rem; }
 .about dd { color: var(--label2); }
 .about > p { margin-top: 1rem; }
+.sources { list-style: none; display: grid; gap: .625rem; } .sources span { display: block; color: var(--label2); font-size: .9375rem; }
 .facts { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; }
 .about .facts dt { margin: 0; font-weight: 400; font-size: .8125rem; color: var(--label2); }
 .about .facts dd { font-size: 1.375rem; font-weight: 600; color: var(--label); }

@@ -81,7 +81,8 @@ curl -X POST http://127.0.0.1:8000/api/predict/ -H "Content-Type: application/js
 
 ## Repeat the analysis
 
-The survey file is not included. Get the 2024 FinAccess public data (`.sav`), then:
+The survey file is not included. Get the 2024 FinAccess public data (`.sav`) as described in
+[DATA_SOURCES.md](DATA_SOURCES.md), which lists every data source, its terms and the variables used, then:
 
 ```bash
 pip install -r requirements-research.txt

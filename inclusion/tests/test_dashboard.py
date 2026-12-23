@@ -27,6 +27,7 @@ class DashboardTests(SimpleTestCase):
         overview = self.client.get(reverse("dashboard:overview"))
         for name in ("compare", "overlap", "ladder"):
             self.assertContains(overview, f'id="{name}"')
+        self.assertContains(overview, "<h3>Data sources</h3>", html=True)
 
     def test_static_files_exist(self):
         for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "icon.svg", "chevrons.svg"):
