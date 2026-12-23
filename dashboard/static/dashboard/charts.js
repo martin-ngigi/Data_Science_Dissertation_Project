@@ -1,6 +1,7 @@
 /* Small SVG charts without dependencies, in the style of Apple's analytics pages: tiles with a soft area (sparkChart), gradient columns
    (columnChart, skylineChart), lines (lineChart), ranked lists (rankChart), segmented scales (scaleChart), coloured tables (cohortChart),
-   rings and pies (donutChart, pieChart), bars (rowChart, pushChart), gaps (dumbbellChart), scatterChart, mapChart and pictogram.
+   rings and pies (donutChart, pieChart), bars (rowChart, pushChart, butterflyChart), gaps (dumbbellChart), scatterChart,
+   mapChart and pictogram.
    They take series [{key, name}] whose key ("pwd" or "non") is also the CSS class that sets the colour,
    and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, copying, CSV, PNG, SVG and full screen. */
 
@@ -548,6 +549,33 @@ export function dumbbellChart(host, rows, series, o) {
       return g;
     });
     size(svg, w, bottom + 4);
+    return targets;
+  });
+}
+
+/* Two sets of bars back to back from a middle column of labels: the first series grows to the left, the second to the right.
+   The gap between them is written under each label. options: max, format */
+export function butterflyChart(host, rows, series, o) {
+  mount(host, rows, series, { ...o, legend: true, gap: true }, (svg, w, activate) => {
+    const [a, b] = series, narrow = w < 560, mid = narrow ? 16 : 200, half = (w - mid) / 2, room = half - 58, h = narrow ? 56 : 46, thick = 20;
+    const fill = gradients(svg, [a.key, b.key], "bar", true), ends = [half, half + mid];
+    const targets = rows.map((r, i) => {
+      const y = i * h, g = draw(svg, "g"), cy = narrow ? y + 36 : y + h / 2;
+      draw(g, "rect", { class: "hover", x: -8, y: y + 1, width: w + 16, height: h - 2, rx: 10 });
+      if (narrow) draw(g, "text", { x: w / 2, y: y + 16, class: "strong", "text-anchor": "middle" }, `${r.label}  ${signed(r.values[a.key].estimate - r.values[b.key].estimate, 0)}`);
+      else {
+        draw(g, "text", { x: w / 2, y: cy - 2, class: "strong", "text-anchor": "middle" }, r.label);
+        draw(g, "text", { x: w / 2, y: cy + 14, class: "tick", "text-anchor": "middle" }, `${signed(r.values[a.key].estimate - r.values[b.key].estimate, 0)} points`);
+      }
+      [a, b].forEach((s, k) => {
+        const v = r.values[s.key].estimate, width = Math.max(3, (Math.min(o.max, v) / o.max) * room), start = k ? ends[1] : ends[0], x = k ? start : start - width;
+        move(draw(g, "rect", { fill: fill[s.key], x, y: cy - thick / 2, width, height: thick, rx: 6 }), { x: [`${start}px`, `${x}px`], width: ["0px", `${width}px`] }, { delay: i * 70 + k * 40, duration: 900 });
+        fade(draw(g, "text", { x: k ? x + width + 8 : x - 8, y: cy + 5, class: "strong num", "text-anchor": k ? "start" : "end" }, o.format(v)), i * 70 + 450);
+      });
+      onPoint(draw(g, "rect", { x: 0, y, width: w, height: h, fill: "transparent" }), (e) => activate(i, e.clientX, e.clientY));
+      return g;
+    });
+    size(svg, w, rows.length * h);
     return targets;
   });
 }

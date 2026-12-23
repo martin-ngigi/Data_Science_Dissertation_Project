@@ -2,14 +2,12 @@
 {% block lead %}How persons with disabilities in Kenya compare with others in using digital and financial services.{% endblock %}
 {% block content %}
 <div class="grid three">
-<section class="card kpi" aria-labelledby="digital-title"><h2 id="digital-title">Digitally excluded</h2><div id="digital" class="stat"></div><p class="description">A person is digitally excluded when they have none or only one of seven digital indicators, such as owning a phone, using the internet or paying online.</p></section>
-<section class="card kpi" aria-labelledby="financial-title"><h2 id="financial-title">Financially excluded</h2><div id="financial" class="stat"></div><p class="description">A person is financially excluded when they use no financial service at all: no bank, mobile money, SACCO, insurance or informal savings group.</p></section>
-<section class="card kpi" aria-labelledby="share-title"><h2 id="share-title">Adults with a disability</h2><div id="share" class="stat"></div><p class="description">An adult who reports a lot of difficulty, or cannot do at all, in at least one everyday activity such as seeing, walking or remembering.</p></section>
+<section class="card kpi" aria-labelledby="digital-title"><h2 id="digital-title">Digitally excluded</h2><div id="digital" class="stat"></div></section>
+<section class="card kpi" aria-labelledby="financial-title"><h2 id="financial-title">Financially excluded</h2><div id="financial" class="stat"></div></section>
+<section class="card kpi" aria-labelledby="share-title"><h2 id="share-title">Adults with a disability</h2><div id="share" class="stat"></div></section>
 </div>
 <p class="description tile-note">The curves run from the youngest to the oldest age group. The orange figures show how much higher exclusion is than among people without disabilities.</p>
-<h2 class="section">At a glance</h2>
-<p class="section-text">How large each group is, and how the two kinds of exclusion overlap.</p>
-<div class="grid two">
+<div class="grid three glance">
 <section class="card" aria-labelledby="people-title">
   <h2 id="people-title">Excluded people, out of every ten</h2>
   <p class="caption">Share of each group</p>
@@ -22,18 +20,26 @@
   <p class="description">Sensory means seeing or hearing, and physical means walking or self-care. The larger the slice, the more people it stands for. One person in four has difficulty in more than one area.</p>
   <div class="chart" id="types"></div>
 </section>
+<section class="card" aria-labelledby="access-title">
+  <h2 id="access-title">Type of financial service used</h2>
+  <p class="caption">Share of each group by most formal service used</p>
+  <p class="description">Taller columns mean more people. Formal services include banks, mobile money, SACCOs and insurance. Informal services include savings groups. Most people in both groups use a formal service, but “none” is more common among persons with disabilities.</p>
+  <div class="chart" id="access"></div>
+</section>
 </div>
+<h2 class="section">At a glance</h2>
+<p class="section-text">How the two kinds of exclusion overlap, and where persons with disabilities fall behind in digital use.</p>
 <section class="card" aria-labelledby="overlap-title">
   <h2 id="overlap-title">Digital and financial exclusion together</h2>
   <p class="caption">Share of each group by kind of exclusion</p>
   <p class="description">Some people are excluded from digital services, some from financial services and some from both. About half of persons with disabilities are only digitally excluded: they use a financial service, but few or no digital ones. Only about one in three is excluded from neither, compared with almost two in three among people without disabilities.</p>
   <div class="chart" id="overlap"></div>
 </section>
-<section class="card" aria-labelledby="access-title">
-  <h2 id="access-title">Type of financial service used</h2>
-  <p class="caption">Share of each group by most formal service used</p>
-  <p class="description">Taller columns mean more people. Formal services include banks, mobile money, SACCOs and insurance. Informal services include savings groups. Most people in both groups use a formal service, but “none” is more common among persons with disabilities.</p>
-  <div class="chart" id="access"></div>
+<section class="card" aria-labelledby="ladder-title">
+  <h2 id="ladder-title">The digital ladder</h2>
+  <p class="caption">Share of each group at each step, from owning a phone to using online government services</p>
+  <p class="description">Persons with disabilities are on the left and others on the right. Most people in both groups take the first step and own a phone, but each later step loses more persons with disabilities. The figure in the middle is the gap in percentage points.</p>
+  <div class="chart" id="ladder"></div>
 </section>
 <h2 class="section">Map of Kenya</h2>
 <p class="section-text">Choose what to show, then select a county to see how it compares with the whole country or with another county.</p>
@@ -151,6 +157,8 @@
 <div class="card about">
   <dl id="sample" class="facts"></dl>
   <dl>
+    <dt>Digitally excluded</dt><dd>A person is digitally excluded when they have none or only one of seven digital indicators, such as owning a phone, using the internet or paying online.</dd>
+    <dt>Financially excluded</dt><dd>A person is financially excluded when they use no financial service at all: no bank, mobile money, SACCO, insurance or informal savings group.</dd>
     <dt>Person with a disability</dt><dd>Reports “a lot of difficulty” or “cannot do at all” for seeing, hearing, walking, remembering, self-care or communicating (Washington Group questions).</dd>
     <dt>Ranges around each value</dt><dd>The survey asked a sample, not everyone. The range shown in brackets when you point at a value, and the faint band or thin line on some charts, is its 95% confidence interval: the true figure is likely to lie inside it. A wide range means less certainty.</dd>
     <dt>Weights</dt><dd>Answers are weighted so that the sample represents all adults in Kenya.</dd>

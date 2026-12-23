@@ -1,5 +1,5 @@
 /* Fills the pages from the REST API. Every number on screen comes from a response; none is written here. */
-import { cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
+import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
 
 document.querySelectorAll(".segmented").forEach(slidingThumb);
@@ -194,6 +194,7 @@ function overview() {
   compositionChart("types", "types");
   compositionColumns("access", "access");
   compositionChart("overlap", "overlap");
+  ladder();
   kenya();
   load(["types-digital", "types-financial"], () => get("disability-types"), (d) => {
     typeChart("types-digital", d.types, "digital");
@@ -229,6 +230,14 @@ function overview() {
     ];
     $("insights").replaceChildren(...items.map(([href, title, detail]) =>
       el("li", {}, el("a", { href: new URL(href, new URL("../", new URL(API, location.href))).href }, el("div", {}, title, el("span", {}, detail))))));
+  });
+}
+
+/* Each step of digital use, persons with disabilities to the left and others to the right. */
+function ladder() {
+  load(["ladder"], () => get("indicators"), (d) => {
+    butterflyChart($("ladder"), servicesFor(d.indicators, "digital").map((i) => ({ label: SHORT_SERVICES[i.code] || i.label, note: i.label, values: pair(i) })), BOTH,
+      { max: 100, format: whole, first: "Step", label: "Share of each group at each step of digital use" });
   });
 }
 

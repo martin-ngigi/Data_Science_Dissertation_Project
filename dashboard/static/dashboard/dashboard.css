@@ -98,6 +98,9 @@ main > .card + .card, .grid + .card, .card + .grid, .grid + .grid { margin-top: 
 .value .change { margin-left: .625rem; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--label2); white-space: nowrap; } .value .worse { color: var(--change); }
 .kpi { display: flex; flex-direction: column; overflow: hidden; } .kpi .description { order: 2; } .kpi .stat { order: 3; margin-top: auto; } .kpi h2 { order: 1; }
 .three > .card { overflow: hidden; }
+/* Chart cards under the summary tiles: the chart comes first and its explanation follows as a footnote */
+.tile-note + .grid { margin-top: 1.25rem; }
+.glance > .card { display: flex; flex-direction: column; } .glance .chart { order: 1; } .glance .description { order: 2; margin-top: .875rem; font-size: .8125rem; }
 .stat .chart.bleed { margin: .75rem -1.5rem -1.5rem; } .chart.bleed svg { overflow: hidden; }
 .two > .card { display: flex; flex-direction: column; } .two > .card > .chart:last-child { margin-top: auto; padding-top: .75rem; }
 .people-chart { max-width: 24rem; } .people { fill: var(--fill); }
