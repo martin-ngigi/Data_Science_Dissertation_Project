@@ -68,6 +68,19 @@ class PredictionTests(ApiTestCase):
             self.assertEqual(len(data["outcomes"][outcome]["main_factors"]), 5)
         self.assertEqual(data["outcomes"]["financial"]["reliability_for_this_group"]["excluded_people_in_evaluation"], 33)
 
+    def test_profile_agrees_with_the_two_risks(self):
+        data = self.client.post("/api/predict/", self.person(), format="json").json()
+        share = {p["code"]: p["probability"] for p in data["profile"]}
+        self.assertAlmostEqual(sum(share.values()), 1, places=3)
+        self.assertAlmostEqual(share["digital_only"] + share["both"], data["outcomes"]["digital"]["risk_of_exclusion"], places=3)
+        self.assertAlmostEqual(share["financial_only"] + share["both"], data["outcomes"]["financial"]["risk_of_exclusion"], places=3)
+
+    def test_similar_people(self):
+        data = self.client.post("/api/predict/", self.person(), format="json").json()
+        self.assertEqual([p["difference"] for p in data["similar_people"]][0], "Has no disability")
+        same = self.client.post("/api/predict/", self.person(functioning=dict.fromkeys(PERSON["functioning"], 1)), format="json").json()
+        self.assertEqual(data["similar_people"][0]["digital"], same["outcomes"]["digital"]["risk_of_exclusion"])
+
     def test_batch_equals_single(self):
         people = [self.person(), self.person(age=24, education="Tertiary", residence="Urban", county=47)]
         batch = self.client.post("/api/predict/batch/", {"people": people}, format="json").json()["results"]

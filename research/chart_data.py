@@ -26,6 +26,28 @@ out["indicator_by_type"] = {c: {t: estimate(d[c].values, (d["dtype"] == t).value
 out["distribution"] = {i: {g: [estimate((d[i] == k).values.astype(float), m)[0] for k in range(top + 1)] for g, m in pwd.items()} for i, top in (("dii", 7), ("fii", 6))}
 out["dose"] = {g: {str(k): estimate(d.fii.values, m & (d.dii == k).values) for k in range(8)} for g, m in pwd.items()}
 everyone = np.ones(len(d), bool)
-out["county"] = {str(c): {o: estimate(d[o].values, (d.county == c).values) for o in ("dig_excl", "fin_excl")} for c in sorted(d.county.unique())}
-out["national"] = {o: estimate(d[o].values, everyone) for o in ("dig_excl", "fin_excl")}
+county_measures = ("dig_excl", "fin_excl", "d_net", "d_smart", "m_money", "f_bank", "pwd")  # all adults
+out["county"] = {str(c): {o: estimate(d[o].values, (d.county == c).values) for o in county_measures} for c in sorted(d.county.unique())}
+out["national"] = {o: estimate(d[o].values, everyone) for o in county_measures}
+# parts of a whole, for pie charts and stacked bars: every person is in exactly one category
+band = np.select([d.dii <= 1, d.dii <= 4], ["low", "middle"], "high")
+overlap = np.select([(d.dig_excl == 1) & (d.fin_excl == 1), d.dig_excl == 1, d.fin_excl == 1], ["both", "digital", "financial"], "neither")
+access = d.Overall_Access_fnl.map({1: "formal", 2: "informal", 3: "none"}).values
+by_group = {**pwd, **{t: (d["dtype"] == t).values for t in types[1:]}}
+def shares(values, order, groups): return {g: {k: estimate((values == k).astype(float), m) for k in order} for g, m in groups.items()}
+out["composition"] = {
+    "disability": shares(np.where(d.pwd == 1, "pwd", "non"), ["pwd", "non"], {"all": everyone}),
+    "types": shares(d["dtype"].values, types[1:], {"pwd": pwd["pwd"]}),
+    "overlap": shares(overlap, ["digital", "both", "financial", "neither"], pwd),
+    "digital_level": shares(band, ["low", "middle", "high"], by_group),
+    "access": shares(access, ["none", "informal", "formal"], by_group),
+    "education": shares(d.educ.values, ["None", "Primary", "Secondary", "Tertiary"], pwd)}
+# precision at each level of recall on the test set; below 10% recall the curve rests on too few people to be stable
+RECALL = np.arange(10, 101, 2) / 100
+out["pr_curve"] = {"recall": RECALL.tolist()}
+for o in ("dig_excl", "fin_excl"):
+    z = np.load(f"results/ml_{o}.npz"); y = z["y"]; out["pr_curve"][o] = {}
+    for m in ("LR", "RF", "XGB"):
+        hits = np.cumsum(y[np.argsort(-z["p_" + m], kind="stable")]); need = np.searchsorted(hits, np.ceil(RECALL * hits[-1] - 1e-9))
+        out["pr_curve"][o][m] = (hits[need] / (need + 1)).round(4).tolist()
 json.dump(out, open("results/chart_data.json", "w"), indent=1); print("chart data done")

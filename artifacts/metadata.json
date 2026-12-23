@@ -105,6 +105,12 @@
    "prevalence": 0.08880543996752258
   }
  },
+ "profiles": [
+  "neither",
+  "digital_only",
+  "financial_only",
+  "both"
+ ],
  "counties": {
   "1": "Mombasa",
   "2": "Kwale",

@@ -25,7 +25,7 @@ class Command(BaseCommand):
             [["prep.py", str(path)]],
             [["stats.py"], ["transfers.py", str(path)], ["ml.py", "dig_excl"]],
             [["ml.py", "fin_excl"]],
-            [["chart_data.py"]],
+            [["chart_data.py"], ["pwd_models.py"]],
             [["figures.py"], ["extra_figs.py"], ["more_figures.py"], ["train_models.py", str(settings.ARTIFACTS_DIR)]],
         ]
         for stage in stages:

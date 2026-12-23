@@ -1,0 +1,19 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}See what the research models estimate for a set of answers. Answers are not stored.{% endblock %}
+{% block content %}
+<div class="estimate">
+  <form id="person" autocomplete="off">
+    <div class="form-head"><h2 class="section">Difficulty with everyday activities</h2><button type="button" class="plain" id="example">Fill in an example</button></div>
+    <div class="list" id="functioning"></div>
+    <h2 class="section">About the person</h2>
+    <div class="list" id="background"></div>
+    <div class="list" id="key-row" hidden><label class="row"><span>Access key</span><input type="password" name="api_key" autocomplete="off"></label></div>
+    <p class="error" id="form-error" role="alert" hidden></p>
+    <button type="submit" class="primary">Estimate</button>
+  </form>
+  <section id="result" aria-labelledby="result-title">
+    <h2 class="section" id="result-title" tabindex="-1">Estimate</h2>
+    <div id="result-body"><div class="card empty"><p><strong>No estimate yet</strong></p><p>Answer the questions, or fill in an example, then select Estimate.</p></div></div>
+  </section>
+</div>
+{% endblock %}

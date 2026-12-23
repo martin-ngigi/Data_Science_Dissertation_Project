@@ -1,6 +1,7 @@
 """Read-only access to the published results (research/results/*.json)."""
 import json
 from functools import lru_cache
+from pathlib import Path
 
 from django.conf import settings
 
@@ -21,6 +22,21 @@ FACTORS = {"educ": "Education", "wealth": "Wealth", "A18": "Age", "county": "Cou
            "res": "Residence", "netweak": "Weak network in area", "pwd": "Disability"}
 TYPES = {"None": "No disability", "Sensory": "Sensory", "Physical": "Physical",
          "Cognitive/communication": "Cognitive or communication", "Multiple": "Multiple"}
+
+AGE_LABELS = {"18-25": "18–25", "26-35": "26–35", "36-45": "36–45", "46-55": "46–55", "Over 55": "Over 55"}
+BREAKDOWNS = {"age": ("ageg", AGE_LABELS),
+              "education": ("educ", {k: k for k in ("None", "Primary", "Secondary", "Tertiary")}),
+              "wealth": ("wealth", {"Q1": "Poorest", "Q2": "Second", "Q3": "Middle", "Q4": "Fourth", "Q5": "Richest"})}
+
+COUNTY_MEASURES = {
+    "dig_excl": ("Digital exclusion", "Adults with none or only one of seven digital indicators."),
+    "fin_excl": ("Financial exclusion", "Adults who use neither formal nor informal financial services."),
+    "d_net": ("Internet use", "Adults who use the internet."),
+    "d_smart": ("Smartphone ownership", "Adults who own a smartphone."),
+    "m_money": ("Mobile money", "Adults who use mobile money."),
+    "f_bank": ("Bank use", "Adults who use a bank, not counting mobile banking."),
+    "pwd": ("Persons with disabilities", "Adults who report a lot of difficulty, or cannot do at all, in at least one of six activities."),
+}
 
 
 @lru_cache
@@ -93,11 +109,56 @@ def mediation(weight):
 
 def model_performance(outcome):
     r = ml(outcome)
+    curve = load("chart_data")["pr_curve"]
     return {"outcome": outcome, "n_train": r["n_train"], "n_test": r["n_test"], "prevalence": round(r["prev"], 4),
             "models": {name: {"pr_auc": estimate(r["models"][m]["ap"]), "roc_auc": estimate(r["models"][m]["auc"]),
                               "precision": round(r["models"][m]["prf"][0], 3), "recall": round(r["models"][m]["prf"][1], 3),
-                              "f1": round(r["models"][m]["prf"][2], 3), "brier": round(r["models"][m]["brier_cal"], 4)}
+                              "f1": round(r["models"][m]["prf"][2], 3), "brier": round(r["models"][m]["brier_cal"], 4),
+                              "curve": [{"recall": a, "precision": b} for a, b in zip(curve["recall"], curve[OUTCOMES[outcome]][m])]}
                        for name, m in MODELS.items()}}
+
+
+APPROACHES = {
+    "everyone": ("Everyone", "XGBoost trained on all adults, as used in this dashboard."),
+    "others_only": ("Others only", "XGBoost trained only on people without disabilities."),
+    "everyone_balanced": ("Balanced", "XGBoost trained on all adults, with both groups given equal weight."),
+    "pwd_only_lr": ("Logistic regression", "Logistic regression trained only on persons with disabilities."),
+    "pwd_only_xgb": ("XGBoost", "XGBoost trained only on persons with disabilities."),
+    "pwd_only_rf": ("Random Forest", "Random Forest trained only on persons with disabilities."),
+}
+PROFILES = {"digital_only": "Digitally excluded only", "both": "Excluded from both", "financial_only": "Financially excluded only", "neither": "Excluded from neither"}
+# names given by the author to the five classes, ordered from fewest to most services
+CLASSES = [("Largely unconnected", "Few own a phone and almost none use mobile money."),
+           ("Phone and mobile money", "A basic phone and mobile money, but little else."),
+           ("SACCO members", "A basic phone, mobile money, a SACCO and formal credit."),
+           ("Online, few formal products", "Smartphones and the internet, but rarely a bank or savings."),
+           ("Widely included", "Most digital services and several formal products.")]
+
+
+def disability_models(outcome):
+    """Tested on persons with disabilities only: training approaches for one outcome, and the joint model of both outcomes."""
+    data = load("pwd_models")
+    a, j = data["approaches"][OUTCOMES[outcome]], data["joint"]["pwd"]
+    return {"outcome": outcome, "population": "persons with disabilities", "n": a["n"], "excluded": a["excluded"], "prevalence": round(a["prevalence"], 4),
+            "approaches": [{"code": k, "label": label, "description": text, "pr_auc": estimate(a["approaches"][k]["ap"], digits=4), "difference_from_everyone": estimate(a["approaches"][k]["ap_diff"]),
+                            "roc_auc": round(a["approaches"][k]["auc"], 3), "found_when_flagging_as_many_as_are_excluded": round(a["approaches"][k]["top_n"], 3)}
+                           for k, (label, text) in APPROACHES.items()],
+            "joint_model": {"accuracy": round(j["models"]["joint_raked"]["accuracy"], 4), "accuracy_of_group_average": round(j["models"]["group_average"]["accuracy"], 4),
+                            "log_loss": {k: round(v["log_loss"], 3) for k, v in j["models"].items()},
+                            "profiles": [{"code": p, "label": label, "n": j["n"][p], "observed_percent": round(100 * j["observed"][p], 2),
+                                          "predicted_percent": round(100 * j["predicted"][p], 2), "roc_auc": round(j["auc"][p], 2)} for p, label in PROFILES.items()]}}
+
+
+def service_groups():
+    """Latent classes of persons with disabilities, by the services they use."""
+    c = load("pwd_models")["classes"]
+    label = {k: v for g in ("digital", "digital_finance", "financial") for k, v in INDICATORS[g].items()}
+    whole = lambda v: round(100 * v, 2)
+    return {"population": "persons with disabilities", "method": "latent class analysis", "stability": round(c["stability_ari"][0], 2),
+            "groups": [{"name": name, "description": text, "n": g["n"], "share_percent": whole(g["share"]), "average_age": round(g["about"]["age_mean"]),
+                        "about_percent": {k: whole(g["about"][k]) for k in ("female", "rural", "no_schooling", "tertiary", "poorest", "dig_excl", "fin_excl")},
+                        "services": [{"code": k, "label": label[k], "percent": whole(v)} for k, v in g["items"].items()]}
+                       for (name, text), g in zip(CLASSES, c["groups"], strict=True)]}
 
 
 def importance(outcome):
@@ -109,8 +170,114 @@ def importance(outcome):
 
 def fairness(outcome, model):
     r = ml(outcome)["fair"][MODELS[model]]
-    return [{"group": g, "n": v["n"], "excluded": v["pos"], "recall": estimate(v["recall"]), "precision": estimate(v["precision"]),
+    return [{"group": g, **dict(zip(("family", "label", "pwd_only"), group_label(g))), "n": v["n"], "excluded": v["pos"], "recall": estimate(v["recall"]), "precision": estimate(v["precision"]),
              "false_positive_rate": estimate(v["fpr"]), "small_group": v["pos"] < 30} for g, v in r.items()]
+
+
+def group_label(code):
+    """'PWD ageg:18-25' -> (family, readable label, limited to persons with disabilities)."""
+    pwd_only = code.startswith("PWD ")
+    if code == "overall":
+        return "all", "All adults", False
+    family, value = code.removeprefix("PWD ").split(":")
+    if family == "pwd":
+        return "disability", "All persons with disabilities", True
+    family, labels = {"type": ("disability", TYPES), "sex": ("gender", {"Female": "Women", "Male": "Men"}), "res": ("residence", {}),
+                      "ageg": ("age", AGE_LABELS)}[family]
+    return family, labels.get(value, value), pwd_only or (family == "disability" and value != "None")
+
+
+def breakdown(outcome, by):
+    key, labels = BREAKDOWNS[by]
+    data = load("chart_data")[key][OUTCOMES[outcome]]
+    return [{"category": label, **{name: {**percent(data[g][k]), "n": data[g][k][3]}
+                                   for name, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))}}
+            for k, label in labels.items()]
+
+
+def percent(values):
+    """Estimate in percent. Normal-approximation limits are kept within 0 to 100; a share of exactly 0 has no usable interval."""
+    if values[0] == 0:
+        return {"estimate": 0.0}
+    return {k: min(100.0, max(0.0, v)) for k, v in estimate(values, 100, 1).items()}
+
+
+def counties(outcome):
+    data, code, names = load("chart_data"), OUTCOMES[outcome], county_names()
+    rows = [{"code": int(c), "county": names[c], "n": v[code][3], **percent(v[code])} for c, v in data["county"].items()]
+    return {"national": percent(data["national"][code]), "counties": sorted(rows, key=lambda x: -x["estimate"])}
+
+
+def county_measures():
+    data, names = load("chart_data"), county_names()
+    return {"measures": [{"code": c, "label": label, "description": text} for c, (label, text) in COUNTY_MEASURES.items()],
+            "national": {m: percent(data["national"][m]) for m in COUNTY_MEASURES},
+            "counties": [{"code": int(c), "county": names[c], "n": v["dig_excl"][3], "values": {m: percent(v[m]) for m in COUNTY_MEASURES}}
+                         for c, v in data["county"].items()]}
+
+
+@lru_cache
+def county_map():
+    with open(Path(__file__).resolve().parent.parent / "data" / "kenya_counties.json", encoding="utf-8") as fh:
+        data = json.load(fh)
+    return {**data, "shapes": [{**s, "county": county_names()[str(s["code"])]} for s in data["shapes"]]}
+
+
+def distribution(outcome):
+    data = load("chart_data")["distribution"]["dii" if outcome == "digital" else "fii"]
+    return [{"score": i, "persons_with_disabilities": {"estimate": round(p * 100, 1)}, "without_disabilities": {"estimate": round(n * 100, 1)}}
+            for i, (p, n) in enumerate(zip(data["pwd"], data["non"]))]
+
+
+COMPOSITIONS = {
+    "disability": ("Adults with and without a disability", {"pwd": "With a disability", "non": "Without a disability"}),
+    "types": ("Type of disability", {k: v for k, v in TYPES.items() if k != "None"}),
+    "overlap": ("Digital and financial exclusion together", {"digital": "Digitally excluded only", "both": "Excluded from both",
+                                                             "financial": "Financially excluded only", "neither": "Excluded from neither"}),
+    "digital_level": ("Level of digital inclusion", {"low": "Low (score 0–1)", "middle": "Middle (score 2–4)", "high": "High (score 5–7)"}),
+    "access": ("Type of financial service used", {"none": "None", "informal": "Informal only", "formal": "Formal"}),
+    "education": ("Education completed", {k: k for k in ("None", "Primary", "Secondary", "Tertiary")}),
+}
+GROUPS = {"all": "All adults", "pwd": "Persons with disabilities", "non": "Without disabilities"}
+
+
+def compositions():
+    """Shares that add up to 100% within each group."""
+    data = load("chart_data")["composition"]
+    return {key: {"label": label, "categories": [{"code": c, "label": text} for c, text in categories.items()],
+                  "groups": [{"code": g, "label": GROUPS.get(g) or TYPES[g], "n": next(iter(v.values()))[3],
+                              "shares": {c: percent(v[c]) for c in categories}} for g, v in data[key].items()]}
+            for key, (label, categories) in COMPOSITIONS.items()}
+
+
+def prevalence():
+    return [{"age": AGE_LABELS[a], "n": v[3], **percent(v)} for a, v in load("chart_data")["prevalence_by_age"].items()]
+
+
+def services_by_type():
+    data = load("chart_data")["indicator_by_type"]
+    return [{"code": c, "label": label, "group": g, "values": {TYPES[t]: percent(data[c][t]) for t in TYPES}}
+            for g in ("digital", "digital_finance", "financial") for c, label in INDICATORS[g].items()]
+
+
+def cash_transfers(weight):
+    t = load("transfers")[WEIGHTS[weight]]
+    share = {k: round(t[c] * 100, 1) for k, c in (("persons_with_disabilities", "ct_pwd"), ("without_disabilities", "ct_non"))}
+    bank = {k: round(t[c] * 100, 1) for k, c in (("no_transfer", "bank_ct0_pwd"), ("receives_transfer", "bank_ct1_pwd"))}
+    return {"weighting": weight, "receives_transfer_percent": share, "bank_use_percent_among_persons_with_disabilities": bank}
+
+
+@lru_cache
+def county_names():
+    with open(settings.ARTIFACTS_DIR / "metadata.json", encoding="utf-8") as fh:
+        return json.load(fh)["counties"]
+
+
+def index_link():
+    data = load("chart_data")["dose"]
+    return [{"digital_index": int(k), **{name: {**estimate(data[g][k]), "n": data[g][k][3]}
+                                         for name, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))}}
+            for k in data["pwd"]]
 
 
 def charts():

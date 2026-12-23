@@ -1,0 +1,55 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}How much of the gap remains when people of similar age, schooling and wealth are compared.{% endblock %}
+{% block content %}
+<form class="toolbar" aria-label="Filters">{% include "dashboard/_outcome.html" %}<label class="popup"><span>Weighting</span><select name="weight"><option value="trimmed">Trimmed</option><option value="full">Full</option><option value="unweighted">None</option></select></label></form>
+<section class="card" aria-labelledby="stages-title">
+  <h2 id="stages-title">Adding controls</h2>
+  <p class="caption" id="stages-caption"></p>
+  <p class="description">An odds ratio of 1 means no difference. Above 1 means that persons with disabilities are more likely to be excluded. From left to right, the comparison is between people who are alike in more ways: first anyone, then people of the same age, then people who are also alike in gender, area, schooling, wealth, marital status and livelihood. The line falls towards “no difference”, which shows how much of the gap these factors explain.</p>
+  <div class="chart" id="stages"></div>
+</section>
+<section class="card" aria-labelledby="by-type-title">
+  <h2 id="by-type-title">Type of disability</h2>
+  <p class="caption" id="by-type-caption">Odds of exclusion compared with people without disabilities, after all controls</p>
+  <p class="description">These values compare people who are similar in all the ways above. The strong segment holds the best estimate, and the pale segments show where the 95% range reaches. If the range touches the first segment, which ends at 1, the survey cannot rule out that there is no difference.</p>
+  <div class="chart" id="by-type"></div>
+</section>
+<h2 class="section">Why schooling matters</h2>
+<section class="card" aria-labelledby="schooling-title">
+  <h2 id="schooling-title">Education completed</h2>
+  <p class="caption">Share of each group by highest level of education</p>
+  <p class="description">The columns for persons with disabilities are taller at the lowest levels and shorter at the highest. This helps to explain why the gap shrinks when controls are added. Nearly three in ten persons with disabilities have no schooling, compared with about one in ten others. Disability can itself keep children out of school, so this difference is part of the problem and not only an explanation.</p>
+  <div class="chart" id="schooling"></div>
+</section>
+<h2 class="section">Digital and financial inclusion together</h2>
+<div class="grid two">
+<section class="card" aria-labelledby="link-title">
+  <h2 id="link-title">Digital use and financial products go together</h2>
+  <p class="caption" id="link-caption">Average number of financial products (0–6) at each digital score (0–7)</p>
+  <p class="description">People who use more digital services also tend to have more financial products, such as a bank account, savings or insurance. The rise is steepest at the highest digital scores. This does not prove that one causes the other.</p>
+  <div class="chart" id="link"></div>
+</section>
+<section class="card" aria-labelledby="paths-title">
+  <h2 id="paths-title">One more digital point</h2>
+  <p class="caption" id="paths-caption"></p>
+  <p class="description">The first two columns are the parts, and the last is their total. Most of the link is direct. A small part passes through mobile money, digital credit or mobile banking. Thin lines show the 95% range, which is wide for every value.</p>
+  <div class="chart" id="paths"></div>
+</section>
+</div>
+<h2 class="section">Cash transfers</h2>
+<p class="section-text">Government and charity payments may help to explain why bank use is similar in both groups.</p>
+<div class="grid two">
+<section class="card" aria-labelledby="transfer-share-title">
+  <h2 id="transfer-share-title">Who receives a transfer</h2>
+  <p class="caption" id="transfer-share-caption">Share of adults receiving a cash transfer</p>
+  <p class="description">Some payments go to older people and people with severe disabilities, and many are paid into a bank account.</p>
+  <div class="chart" id="transfer-share"></div>
+</section>
+<section class="card" aria-labelledby="transfer-bank-title">
+  <h2 id="transfer-bank-title">Bank use among persons with disabilities</h2>
+  <p class="caption" id="transfer-bank-caption">Share who use a bank</p>
+  <p class="description">People who receive a transfer are far more likely to use a bank. Having an account to collect a payment does not mean that other bank services are used.</p>
+  <div class="chart" id="transfer-bank"></div>
+</section>
+</div>
+{% endblock %}

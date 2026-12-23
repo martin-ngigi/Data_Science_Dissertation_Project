@@ -16,6 +16,10 @@ class OutcomeQuery(serializers.Serializer):
     outcome = serializers.ChoiceField(choices=list(results.OUTCOMES), default="digital")
 
 
+class BreakdownQuery(OutcomeQuery):
+    by = serializers.ChoiceField(choices=list(results.BREAKDOWNS), default="age")
+
+
 class FactorQuery(OutcomeQuery, WeightQuery):
     pass
 

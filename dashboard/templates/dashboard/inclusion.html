@@ -1,0 +1,48 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}Who uses which services, and where exclusion is most common.{% endblock %}
+{% block content %}
+<form class="toolbar" aria-label="Filters">{% include "dashboard/_outcome.html" %}</form>
+<section class="card" aria-labelledby="levels-title">
+  <h2 id="levels-title">Level of digital inclusion</h2>
+  <p class="caption">Share of each group</p>
+  <p class="description" id="levels-text"></p>
+  <div class="chart" id="levels"></div>
+  <h3>By type of disability</h3>
+  <p class="description" id="levels-type-text"></p>
+  <div class="chart" id="levels-type"></div>
+</section>
+<section class="card" aria-labelledby="services-title">
+  <h2 id="services-title">Use of services</h2>
+  <p class="caption" id="services-caption">Share of adults using each service</p>
+  <p class="description">The longer the bar, the more people use the service. Where the two bars are about the same length, both groups use it equally.</p>
+  <div class="chart" id="services"></div>
+</section>
+<section class="card" aria-labelledby="heatmap-title">
+  <h2 id="heatmap-title">Services by type of disability</h2>
+  <p class="caption" id="heatmap-caption">Share of each group using each service</p>
+  <p class="description">Each row is one group, starting with people without disabilities. Read down a column to compare groups. Stronger colour means that more people use the service. Values for cognitive or communication difficulties rest on 116 people, so small differences should not be over-read.</p>
+  <div class="chart" id="heatmap"></div>
+</section>
+<section class="card" aria-labelledby="breakdown-title">
+  <div class="card-head"><div><h2 id="breakdown-title">Exclusion by background</h2>
+  <p class="caption" id="breakdown-caption"></p>
+  <p class="description">Use the buttons to compare people by age, schooling or household wealth. If the two lines stay apart, the gap remains even among people with a similar background.</p></div>
+  <fieldset class="segmented" id="by"><legend class="visually-hidden">Compare by</legend><label><input type="radio" name="by" value="age" checked><span>Age</span></label><label><input type="radio" name="by" value="education"><span>Education</span></label><label><input type="radio" name="by" value="wealth"><span>Wealth</span></label></fieldset></div>
+  <div class="chart" id="breakdown"></div>
+</section>
+<section class="card" aria-labelledby="distribution-title">
+  <h2 id="distribution-title">Spread of scores</h2>
+  <p class="caption" id="distribution-caption"></p>
+  <p class="description">The average can hide how people are spread. This chart shows how many people have a low, middle or high score, so you can see whether a group is split between users and non-users.</p>
+  <div class="chart" id="distribution"></div>
+</section>
+<section class="card" aria-labelledby="counties-title">
+  <div class="card-head"><div><h2 id="counties-title">Counties</h2>
+  <p class="caption" id="counties-caption"></p>
+  <p class="description">Each column is one county, from the highest to the lowest exclusion. The dashed line is the national figure. Point at a column to see its name and 95% range, or search to pick out a county.</p></div>
+  <input type="search" id="county-search" placeholder="Search counties" aria-label="Search counties" autocomplete="off"></div>
+  <div class="chart" id="counties"></div>
+  <div class="chart" id="county-list"></div>
+  <button type="button" class="plain" id="county-more"></button>
+</section>
+{% endblock %}

@@ -36,8 +36,9 @@ def documented(query=None, summary=""):
 class IndexView(APIView):
     @documented(summary="List of endpoints")
     def get(self, request):
-        names = ("health", "summary", "indicators", "disability-types", "factors", "mediation", "models", "importance",
-                 "fairness", "charts", "options", "predict", "predict-batch", "docs")
+        names = ("health", "summary", "indicators", "disability-types", "breakdown", "counties", "county-measures", "map",
+                 "distribution", "composition", "prevalence", "services-by-type", "cash-transfers", "factors", "mediation", "index-link", "models",
+                 "importance", "fairness", "disability-models", "service-groups", "charts", "options", "predict", "predict-batch", "docs")
         return Response({n: reverse(n, request=request) for n in names})
 
 
@@ -83,6 +84,104 @@ class DisabilityTypesView(ResultView):
 
 
 @extend_schema(tags=["results"])
+class BreakdownView(ResultView):
+    query_class = s.BreakdownQuery
+
+    @documented(s.BreakdownQuery, "Exclusion by age, education or wealth (RQ2)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome, by):
+        return {"outcome": outcome, "by": by, "unit": "percent", "weighting": "trimmed", "categories": results.breakdown(outcome, by)}
+
+
+@extend_schema(tags=["results"])
+class CountiesView(ResultView):
+    query_class = s.OutcomeQuery
+
+    @documented(s.OutcomeQuery, "Exclusion by county, all adults (RQ2)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome):
+        return {"outcome": outcome, "unit": "percent", "weighting": "trimmed", **results.counties(outcome)}
+
+
+@extend_schema(tags=["results"])
+class CountyMeasuresView(ResultView):
+    @documented(summary="Seven measures for each county, all adults")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return {"unit": "percent", "weighting": "trimmed", **results.county_measures()}
+
+
+@extend_schema(tags=["results"])
+class MapView(ResultView):
+    @documented(summary="Simplified county outlines (SVG paths)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return results.county_map()
+
+
+@extend_schema(tags=["results"])
+class DistributionView(ResultView):
+    query_class = s.OutcomeQuery
+
+    @documented(s.OutcomeQuery, "Share of people at each index score (RQ1)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome):
+        return {"outcome": outcome, "unit": "percent", "weighting": "trimmed", "scores": results.distribution(outcome)}
+
+
+@extend_schema(tags=["results"])
+class CompositionView(ResultView):
+    @documented(summary="Parts of a whole: disability, overlap of exclusion, levels, access and education")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return {"unit": "percent", "weighting": "trimmed", "compositions": results.compositions()}
+
+
+@extend_schema(tags=["results"])
+class PrevalenceView(ResultView):
+    @documented(summary="Share of adults with a disability, by age")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return {"unit": "percent", "weighting": "trimmed", "ages": results.prevalence()}
+
+
+@extend_schema(tags=["results"])
+class ServicesByTypeView(ResultView):
+    @documented(summary="Use of each service by type of disability (RQ1)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return {"unit": "percent", "weighting": "trimmed", "services": results.services_by_type()}
+
+
+@extend_schema(tags=["results"])
+class CashTransfersView(ResultView):
+    query_class = s.WeightQuery
+
+    @documented(s.WeightQuery, "Cash transfers and bank use (RQ2)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, weight):
+        return results.cash_transfers(weight)
+
+
+@extend_schema(tags=["results"])
 class FactorsView(ResultView):
     query_class = s.FactorQuery
 
@@ -104,6 +203,16 @@ class MediationView(ResultView):
 
     def fetch(self, weight):
         return results.mediation(weight)
+
+
+@extend_schema(tags=["results"])
+class IndexLinkView(ResultView):
+    @documented(summary="Mean financial index at each digital index score, unadjusted (RQ3)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return {"weighting": "trimmed", "scores": results.index_link()}
 
 
 @extend_schema(tags=["models"])
@@ -140,6 +249,28 @@ class FairnessView(ResultView):
 
     def fetch(self, outcome, model):
         return {"outcome": outcome, "model": model, "groups": results.fairness(outcome, model)}
+
+
+@extend_schema(tags=["models"])
+class DisabilityModelsView(ResultView):
+    query_class = s.OutcomeQuery
+
+    @documented(s.OutcomeQuery, "Models tested on persons with disabilities: training approaches and the joint model (RQ4)")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome):
+        return results.disability_models(outcome)
+
+
+@extend_schema(tags=["models"])
+class ServiceGroupsView(ResultView):
+    @documented(summary="Groups of persons with disabilities found from the services they use")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return results.service_groups()
 
 
 @extend_schema(tags=["charts"])

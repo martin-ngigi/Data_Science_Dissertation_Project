@@ -1,4 +1,4 @@
-"""Step 5: refit and export the two XGBoost models reported in the dissertation, for use by the API.
+"""Step 7: refit and export the XGBoost models reported in the dissertation, for use by the API: one for each outcome and the joint model.
 
 Usage: python train_models.py [output_dir]
 The refitted models must reproduce the test-set PR-AUC saved by ml.py, otherwise nothing is exported.
@@ -11,6 +11,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_te
 from xgboost import XGBClassifier
 
 from counties import NAMES
+from pwd_models import PROFILES, joint_model
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 SEED = 42
@@ -55,6 +56,11 @@ def main(out="artifacts"):
                                     "test_pr_auc": score, "prevalence": float(y.mean())}
         print(y_name, "PR-AUC reproduced:", round(score, 6))
 
+    # joint model of the four profiles, fitted on the training part used for digital exclusion
+    y = d.dig_excl.values + 2 * d.fin_excl.values
+    tr, _ = train_test_split(np.arange(len(d)), test_size=.2, stratify=d.dig_excl.astype(str) + d.pwd.astype(str), random_state=SEED)
+    joint_model().fit(X.values[tr], y[tr]).get_booster().save_model(out / "joint.json")
+    meta["profiles"] = PROFILES
     meta["counties"] = {str(c): NAMES[str(c)] for c in sorted(d.county.unique())}
     meta["county_weak_network"] = {str(k): float(v) for k, v in d.groupby("county").netweak.mean().items()}
     meta["financial_literacy_range"] = [int(d.finlit.min()), int(d.finlit.max())]

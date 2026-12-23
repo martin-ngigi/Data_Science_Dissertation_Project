@@ -1,0 +1,57 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}Machine learning models of digital and financial exclusion, tested on persons with disabilities.{% endblock %}
+{% block content %}
+<form class="toolbar" aria-label="Filters">{% include "dashboard/_outcome.html" %}<label class="popup"><span>Model</span><select name="model"><option value="xgboost">XGBoost</option><option value="random_forest">Random Forest</option><option value="logistic_regression">Logistic regression</option></select></label></form>
+<div class="grid two">
+<section class="card" aria-labelledby="recall-title"><h2 id="recall-title">Excluded people found</h2><div id="recall" class="stat"></div><p class="description">Out of every 100 people who are truly excluded, this is how many the model picks out. The rest would be missed.</p></section>
+<section class="card" aria-labelledby="precision-title"><h2 id="precision-title">Correct flags</h2><div id="precision" class="stat"></div><p class="description">Out of every 100 people the model flags, this is how many are truly excluded. The rest are false alarms.</p></section>
+</div>
+<h2 class="section">Model comparison</h2>
+<p class="section-text" id="performance-caption"></p>
+<div class="grid three" id="performance"></div>
+<p class="description tile-note">The large figure is the average precision (PR-AUC): 1 would be perfect. Guessing would score only as high as the dashed line. The curve shows the share of correct flags as the model is asked to find more excluded people. When the ranges overlap, the models perform about equally.</p>
+<h2 class="section">Models for persons with disabilities</h2>
+<p class="section-text">Only 6% of the adults interviewed have a disability, so the models were also trained and tested with this group in mind.</p>
+<section class="card" aria-labelledby="approaches-title">
+  <h2 id="approaches-title">What should the model learn from?</h2>
+  <p class="caption" id="approaches-caption"></p>
+  <p class="description" id="approaches-text"></p>
+  <div class="chart" id="approaches"></div>
+</section>
+<section class="card" aria-labelledby="joint-title">
+  <h2 id="joint-title">Digital and financial exclusion predicted together</h2>
+  <p class="caption">Share of persons with disabilities in each profile</p>
+  <p class="description" id="joint-text"></p>
+  <div class="chart" id="joint"></div>
+</section>
+<section class="card" aria-labelledby="groups-title">
+  <h2 id="groups-title">Five groups among persons with disabilities</h2>
+  <p class="caption">Found by machine learning from the services people use</p>
+  <p class="description">The computer was not told who is excluded. It looked only for people who use similar services (latent class analysis), and the names were added afterwards. Two in three persons with disabilities fall into the first two groups, which have a basic phone at most.</p>
+  <div class="tiles" id="group-tiles"></div>
+  <div class="chart" id="group-table"></div>
+</section>
+<div class="section-row"><h2 class="section">Fairness</h2>
+  <fieldset class="segmented" id="family"><legend class="visually-hidden">Compare by</legend><label><input type="radio" name="family" value="disability" checked><span>Disability</span></label><label><input type="radio" name="family" value="gender"><span>Gender</span></label><label><input type="radio" name="family" value="residence"><span>Area</span></label><label><input type="radio" name="family" value="age"><span>Age</span></label></fieldset></div>
+<div class="grid two">
+<section class="card" aria-labelledby="fairness-title">
+  <h2 id="fairness-title">People found</h2>
+  <p class="caption" id="fairness-caption"></p>
+  <p class="description">Similar values across groups mean fairer results. A group with a low value would be overlooked more often. Thin lines show the 95% range, and a long line means that few excluded people were available to test on.</p>
+  <div class="chart" id="fairness"></div>
+</section>
+<section class="card" aria-labelledby="alarms-title">
+  <h2 id="alarms-title">False alarms</h2>
+  <p class="caption" id="alarms-caption"></p>
+  <p class="description">This is the other kind of error: people who are not excluded but are flagged anyway. Lower is better. A group can have both many people found and many false alarms.</p>
+  <div class="chart" id="alarms"></div>
+</section>
+</div>
+<h2 class="section">Drivers</h2>
+<section class="card" aria-labelledby="drivers-title">
+  <h2 id="drivers-title">What drives the predictions</h2>
+  <p class="caption" id="drivers-caption">Average influence on XGBoost predictions (mean absolute SHAP value, log-odds)</p>
+  <p class="description">Longer bars mean that a factor changes the model’s estimates more. This describes how the model works. It does not show what causes exclusion.</p>
+  <div class="chart" id="drivers"></div>
+</section>
+{% endblock %}
