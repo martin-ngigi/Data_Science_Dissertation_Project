@@ -1,12 +1,14 @@
-"""python manage.py run_pipeline /path/to/2024_Finaccess_Publicdata.sav
+"""python manage.py run_pipeline [/path/to/2024_Finaccess_Publicdata.sav]
 
 Repeats the whole analysis from the raw survey file: cleaning, statistics, models, charts and model export.
+Without a path it reads the survey from FinAccess.zip, extracting it into data/ first if needed.
 """
 import subprocess
 import sys
 from pathlib import Path
 
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 
@@ -14,10 +16,12 @@ class Command(BaseCommand):
     help = "Runs the full research pipeline and refreshes research/results and artifacts."
 
     def add_arguments(self, parser):
-        parser.add_argument("sav", help="Path to the 2024 FinAccess public data file (.sav)")
+        parser.add_argument("sav", nargs="?", help="Path to the 2024 FinAccess public data file (.sav); default: the file in FinAccess.zip")
 
     def handle(self, sav, **options):
-        path = Path(sav).expanduser().resolve()
+        if sav is None and not settings.SURVEY_FILE.is_file():
+            call_command("extract_data", stdout=self.stdout)
+        path = Path(sav or settings.SURVEY_FILE).expanduser().resolve()
         if not path.is_file():
             raise CommandError(f"File not found: {path}")
         settings.RESULTS_DIR.mkdir(parents=True, exist_ok=True)

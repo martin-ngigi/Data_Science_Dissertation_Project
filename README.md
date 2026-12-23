@@ -18,6 +18,15 @@ python manage.py runserver
 Open http://127.0.0.1:8000/ for the dashboard and http://127.0.0.1:8000/api/docs/ for interactive API documentation
 (the documentation page loads its assets from a CDN; the dashboard loads nothing from other sites).
 
+### One-time setup: extract the survey data
+
+Run this once after cloning. It unpacks `FinAccess.zip` into `data/`, which git ignores. It is needed only to repeat the
+analysis; the website and API run without it.
+
+```bash
+python manage.py extract_data
+```
+
 ## Dashboard
 
 | Page | Shows | API endpoints used |
@@ -81,13 +90,23 @@ curl -X POST http://127.0.0.1:8000/api/predict/ -H "Content-Type: application/js
 
 ## Repeat the analysis
 
-The survey file is not included. Get the 2024 FinAccess public data (`.sav`) as described in
-[DATA_SOURCES.md](DATA_SOURCES.md), which lists every data source, its terms and the variables used, then:
+The 2024 FinAccess public data comes with the project as `FinAccess.zip` (80 MB). It holds the survey file
+`2024_Finaccess_Publicdata.sav`, a CSV copy, the questionnaire, the manual and the launch documents.
+[DATA_SOURCES.md](DATA_SOURCES.md) lists every data source, its terms and the variables used.
+
+If you have not yet done the [one-time setup](#one-time-setup-extract-the-survey-data), `python manage.py extract_data`
+unpacks the zip. It leaves out the macOS metadata in the zip and writes `data/FinAccess/2024_Finaccess_Publicdata.sav`. Without Python,
+`unzip FinAccess.zip "FinAccess/*" -x "*.DS_Store" -d data` does the same on macOS and Linux.
+
+Then repeat the analysis. This refreshes `research/results/` and `artifacts/`:
 
 ```bash
 pip install -r requirements-research.txt
-python manage.py run_pipeline "/path/to/2024_Finaccess_Publicdata.sav"
+python manage.py run_pipeline
 ```
+
+`run_pipeline` extracts the zip itself if `data/` is empty. To use a survey file stored elsewhere, give its path:
+`python manage.py run_pipeline "/path/to/2024_Finaccess_Publicdata.sav"`.
 
 | Script in `research/` | Step |
 |---|---|

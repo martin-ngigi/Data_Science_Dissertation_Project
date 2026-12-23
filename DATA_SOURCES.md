@@ -1,11 +1,12 @@
 # Data sources
 
-Every figure in the API and the dashboard is derived from the sources below. The repository holds only aggregated results
-and trained models. It never holds the survey's row-level records (see [What is not in this repository](#what-is-not-in-this-repository)).
+Every figure in the API and the dashboard is derived from the sources below. The survey comes with the project as
+`FinAccess.zip`. The running app never reads it: it reads only the aggregated results and trained models that the
+pipeline makes from it (see [How the data is used](#how-the-data-is-used)).
 
 | Source | Publisher | Used for | In this repository |
 |---|---|---|---|
-| [2024 FinAccess Household Survey](#1-2024-finaccess-household-survey) | Central Bank of Kenya, Kenya National Bureau of Statistics, FSD Kenya | All estimates, models and predictions | No. Download it from the publisher |
+| [2024 FinAccess Household Survey](#1-2024-finaccess-household-survey) | Central Bank of Kenya, Kenya National Bureau of Statistics, FSD Kenya | All estimates, models and predictions | Yes: `FinAccess.zip` |
 | [Washington Group Short Set on Functioning](#2-washington-group-short-set-on-functioning) | Washington Group on Disability Statistics | Definition of disability and its types | Not needed: the questions are part of the survey |
 | [Kenya county boundaries](#3-kenya-county-boundaries) | rKenyaCensus (Shelmith Kariuki), from the 2019 census | County map | Yes: `inclusion/data/kenya_counties.json` |
 
@@ -15,9 +16,10 @@ The national survey of access to and use of financial services in Kenya. It is m
 with the Kenya National Bureau of Statistics (KNBS) and Financial Sector Deepening Trust (FSD) Kenya. Fieldwork took place
 in 2024 and the results were published in December 2024.
 
-- **File used:** the anonymised, weighted public dataset in SPSS format (`2024_Finaccess_Publicdata.sav`). CBK also
-  publishes Stata and Excel versions.
-- **Where to get it:** CBK, [Financial inclusion and datasets](https://www.centralbank.go.ke/publications/pub_7251/financial-inclusion-and-datasets/finaccess-2024-anonymized-weighted-dataset-stata/).
+- **File used:** the anonymised, weighted public dataset in SPSS format (`2024_Finaccess_Publicdata.sav`), stored in
+  `FinAccess.zip` at the root of the project. The zip also holds a CSV copy, the questionnaire, the manual and the launch
+  documents. CBK also publishes Stata and Excel versions.
+- **Original source:** CBK, [Financial inclusion and datasets](https://www.centralbank.go.ke/publications/pub_7251/financial-inclusion-and-datasets/finaccess-2024-anonymized-weighted-dataset-stata/).
   The report, infographics and datasets are also published by KNBS and FSD Kenya.
 - **Documentation:** [Main report](https://www.centralbank.go.ke/wp-content/uploads/2024/12/2024-FINACCESS-HOUSEHOLD-SURVEY-MAIN-REPORT.pdf),
   [survey manual](https://www.centralbank.go.ke/wp-content/uploads/2024/12/2024-FinAccess-Household-Survey-Manual.pdf),
@@ -63,7 +65,7 @@ same numbering as the survey's `county` variable.
 
 ## Derived data in this repository
 
-These files are produced by the pipeline (`python manage.py run_pipeline /path/to/2024_Finaccess_Publicdata.sav`) and
+These files are produced by the pipeline (`python manage.py run_pipeline`) and
 hold only aggregates, model scores and trained models:
 
 | Path | Contents | Made by |
@@ -76,12 +78,16 @@ hold only aggregates, model scores and trained models:
 | `research/results/*.png` | Figures for the dissertation | `research/figures.py`, `research/extra_figs.py`, `research/more_figures.py` |
 | `artifacts/*.json`, `artifacts/metadata.json` | Trained models and their settings, used by `/api/predict/` | `research/train_models.py` |
 
-## What is not in this repository
+## How the data is used
 
-The survey file and anything with one row per person (`*.sav`, `*.pkl`, `*.npz`) are excluded in `.gitignore` and must
-never be committed. The public dataset is anonymised, but republishing it is a matter for its publishers, and row-level
-files are not needed to run the API or the dashboard. To repeat the analysis, download the dataset as described above and
-run the pipeline.
+1. `python manage.py extract_data` unpacks `FinAccess.zip` into `data/FinAccess/`, leaving out macOS metadata.
+2. `python manage.py run_pipeline` reads `data/FinAccess/2024_Finaccess_Publicdata.sav` (extracting the zip first if
+   needed) and writes the derived files listed above.
+3. The API and the dashboard read only those derived files. They never open the zip or the survey file.
+
+The extracted files and anything with one row per person (`data/`, `*.sav`, `*.pkl`, `*.npz`) are excluded in
+`.gitignore`, so only the zip itself is committed. The dataset remains the publishers' work: use and share it under
+CBK's terms of use, and cite it as below.
 
 ## How to cite
 

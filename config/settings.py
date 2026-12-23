@@ -49,6 +49,10 @@ USE_TZ = True
 RESEARCH_DIR = BASE_DIR / "research"
 RESULTS_DIR = RESEARCH_DIR / "results"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
+# The survey ships as FinAccess.zip; extract_data unpacks it into DATA_DIR, which git ignores.
+DATA_ZIP = BASE_DIR / "FinAccess.zip"
+DATA_DIR = BASE_DIR / "data"
+SURVEY_FILE = DATA_DIR / "FinAccess" / "2024_Finaccess_Publicdata.sav"
 # If set, prediction requests must send the same value in the X-API-Key header.
 PREDICT_API_KEY = os.environ.get("PREDICT_API_KEY", "")
 
