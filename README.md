@@ -5,9 +5,13 @@ Inclusion Among Persons with Disabilities in Kenya Using Machine Learning*.
 
 ## Start the website and API
 
-Python 3.12 or later. On macOS, XGBoost also needs OpenMP (`brew install libomp`).
+Needs Python 3.12 or later. Check with `python3 --version` first: the Python that comes with macOS is 3.9, and with it
+the install below stops with `No matching distribution found for django`. Install a newer one from
+[python.org](https://www.python.org/downloads/) or with `brew install python`.
 
 ```bash
+git clone https://github.com/martin-ngigi/Data_Science_Dissertation_Project.git
+cd Data_Science_Dissertation_Project
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -15,13 +19,19 @@ export DJANGO_DEBUG=1
 python manage.py runserver
 ```
 
+On Windows, activate with `.venv\Scripts\activate` and set the variable with `set DJANGO_DEBUG=1` (Command Prompt) or
+`$env:DJANGO_DEBUG = "1"` (PowerShell). If XGBoost reports that `libomp` is missing on macOS, run `brew install libomp`.
+
 Open http://127.0.0.1:8000/ for the dashboard and http://127.0.0.1:8000/api/docs/ for interactive API documentation
 (the documentation page loads its assets from a CDN; the dashboard loads nothing from other sites).
 
+Every new terminal needs `source .venv/bin/activate` and `export DJANGO_DEBUG=1` again before any `python manage.py`
+command. Without the variable, commands stop with `Set DJANGO_SECRET_KEY, or DJANGO_DEBUG=1 for local development`.
+
 ### One-time setup: extract the survey data
 
-Run this once after cloning. It unpacks `FinAccess.zip` into `data/`, which git ignores. It is needed only to repeat the
-analysis; the website and API run without it.
+Run this once after cloning, in a terminal prepared as above. It unpacks `FinAccess.zip` into `data/`, which git
+ignores. It is needed only to repeat the analysis; the website and API run without it.
 
 ```bash
 python manage.py extract_data
