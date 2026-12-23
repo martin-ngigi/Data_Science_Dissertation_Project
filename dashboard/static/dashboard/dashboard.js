@@ -1,5 +1,5 @@
 /* Fills the pages from the REST API. Every number on screen comes from a response; none is written here. */
-import { cohortChart, columnChart, donutChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
+import { cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
 
 document.querySelectorAll(".segmented").forEach(slidingThumb);
@@ -121,11 +121,11 @@ function compositionColumns(id, name) {
   load([id], () => get("composition"), (d) => {
     const c = d.compositions[name], [pwd, non] = ["pwd", "non"].map((code) => c.groups.find((g) => g.code === code));
     columnChart($(id), c.categories.map((x) => ({ label: x.label, values: { pwd: pwd.shares[x.code], non: non.shares[x.code] } })), BOTH,
-      { max: 100, ticks: [0, 25, 50, 75, 100], format: whole, tick: whole, values: true, first: "Category", label: c.label });
+      { max: 100, ticks: [0, 25, 50, 75, 100], format: whole, tick: whole, values: true, gap: true, first: "Category", label: c.label });
   });
 }
 
-const BARS = { max: 100, format: pct };
+const BARS = { max: 100, format: pct, gap: true };
 
 function typeChart(id, types, outcome) {
   const rows = types.map((t) => ({ label: t.type, note: `${count(t.n)} people`,
@@ -139,7 +139,7 @@ const fourTicks = (max) => [0, max / 4, max / 2, (3 * max) / 4, max].filter(Numb
 function breakdownChart(id, outcome, by, drawChart = lineChart) {
   load([id], () => get("breakdown", { outcome, by }), (d) => {
     const max = outcome === "digital" ? 100 : 50;
-    drawChart($(id), d.categories.map((c) => ({ label: c.category, values: pair(c) })), BOTH, { max, ticks: fourTicks(max), format: pct, tick: whole,
+    drawChart($(id), d.categories.map((c) => ({ label: c.category, values: pair(c) })), BOTH, { max, ticks: fourTicks(max), format: pct, tick: whole, gap: true,
       first: by[0].toUpperCase() + by.slice(1), label: `Share ${EXCLUDED[outcome]} by ${by}` });
   });
 }
@@ -157,7 +157,7 @@ function servicesChart(id, outcome) {
 function distributionChart(id, outcome) {
   load([id], () => get("distribution", { outcome }), (d) => {
     const max = outcome === "digital" ? 40 : 60;
-    columnChart($(id), d.scores.map((s) => ({ label: String(s.score), values: pair(s) })), BOTH, { max, ticks: fourTicks(max), format: pct, tick: whole,
+    columnChart($(id), d.scores.map((s) => ({ label: String(s.score), values: pair(s) })), BOTH, { max, ticks: fourTicks(max), format: pct, tick: whole, gap: true,
       first: "Score", label: `Share of people at each ${outcome} score` });
   });
 }
@@ -243,9 +243,9 @@ function countyScatter() {
   });
 }
 
-/* Map with a choice of measure, and a profile of the selected county against the national figures. */
+/* Map with a choice of measure, and a profile of the selected county against the national figures or another county. */
 function kenya() {
-  const measure = $("measure"), county = $("county");
+  const measure = $("measure"), county = $("county"), compare = $("compare");
   const COUNTY = { key: "place", name: "Selected county" }, NATIONAL = { key: "national", name: "Kenya" };
   load(["map", "profile", "others", "highest", "lowest"], () => Promise.all([get("county-measures"), get("map")]), ([d, outline]) => {
     const address = new URLSearchParams(location.search);
@@ -253,21 +253,26 @@ function kenya() {
     const pick = (select, options, wanted) => { select.replaceChildren(...options.map(([v, l]) => el("option", { value: v }, l))); if (options.some(([v]) => String(v) === wanted)) select.value = wanted; };
     pick(measure, d.measures.map((m) => [m.code, m.label]), address.get("measure"));
     const highest = d.counties.reduce((a, b) => (b.values.dig_excl.estimate > a.values.dig_excl.estimate ? b : a));
-    pick(county, [...d.counties].sort((a, b) => a.county.localeCompare(b.county)).map((c) => [c.code, c.county]), address.get("county") || String(highest.code));
+    const byName = [...d.counties].sort((a, b) => a.county.localeCompare(b.county)).map((c) => [c.code, c.county]);
+    pick(county, byName, address.get("county") || String(highest.code));
+    pick(compare, [["kenya", "Kenya"], ...byName], address.get("compare"));
     $("map-source").textContent = `${outline.source}.`;
 
     const profile = () => {
       const c = d.counties.find((x) => String(x.code) === county.value), m = d.measures.find((x) => x.code === measure.value);
-      const v = c.values[m.code], all = d.national[m.code], rank = d.counties.filter((x) => x.values[m.code].estimate > v.estimate).length + 1;
+      // the comparison is the whole country, or another county drawn in the second colour
+      const other = d.counties.find((x) => String(x.code) === compare.value), OTHER = other ? { key: "non", name: other.county } : NATIONAL;
+      const against = (code) => (other ? other.values[code] : d.national[code]);
+      const v = c.values[m.code], all = against(m.code), rank = d.counties.filter((x) => x.values[m.code].estimate > v.estimate).length + 1;
       const difference = v.ci_low > all.estimate ? "above" : v.ci_high < all.estimate ? "below" : "close to";
       $("county-name").textContent = c.county;
       $("county-text").textContent = v.estimate === 0
         ? `No one in the sample of ${count(c.n)} adults was in this group. That does not mean there is no one in the county.`
-        : `${m.label}: ${pct(v.estimate)}, ${difference} the national figure of ${pct(all.estimate)}. Ranked ${rank} of ${d.counties.length}, from highest to lowest. Based on ${count(c.n)} adults.`;
-      donutChart($("profile"), [{ label: c.county, values: { place: v } }, { label: "Kenya", values: { national: all } }], [{ ...COUNTY, name: c.county }, NATIONAL],
-        { simple: true, format: pct, label: `${m.label}: ${c.county} and Kenya` });
-      rowChart($("others"), d.measures.filter((x) => x !== m).map((x) => ({ label: x.label, values: { place: c.values[x.code], national: d.national[x.code] } })), [{ ...COUNTY, name: c.county }, NATIONAL],
-        { max: 100, format: pct, title: `${c.county} compared with Kenya`, first: "Measure", label: `${c.county} compared with Kenya` });
+        : `${m.label}: ${pct(v.estimate)}, ${difference} ${other ? `the figure for ${other.county}` : "the national figure"} of ${pct(all.estimate)}. Ranked ${rank} of ${d.counties.length}, from highest to lowest. Based on ${count(c.n)} adults.`;
+      donutChart($("profile"), [{ label: c.county, values: { place: v } }, { label: OTHER.name, values: { [OTHER.key]: all } }], [{ ...COUNTY, name: c.county }, OTHER],
+        { simple: true, format: pct, label: `${m.label}: ${c.county} and ${OTHER.name}` });
+      rowChart($("others"), d.measures.filter((x) => x !== m).map((x) => ({ label: x.label, values: { place: c.values[x.code], [OTHER.key]: against(x.code) } })), [{ ...COUNTY, name: c.county }, OTHER],
+        { max: 100, format: pct, title: `${c.county} compared with ${OTHER.name}`, first: "Measure", label: `${c.county} compared with ${OTHER.name}` });
     };
     const map = () => {
       const m = d.measures.find((x) => x.code === measure.value);
@@ -289,6 +294,7 @@ function kenya() {
     };
     measure.onchange = () => { remember("measure", measure.value); map(); profile(); extremes(); };
     county.onchange = () => { remember("county", county.value); map(); profile(); };
+    compare.onchange = () => { remember("compare", compare.value); profile(); };
     map();
     profile();
     extremes();
@@ -315,8 +321,9 @@ function inclusion() {
     rankChart($("county-list"), found, ALL, { simple: true, columns: found.length > 1, max: highest, ref: national, format: pct, first: "County", label });
   };
   search.addEventListener("input", showCounties);
-  filters(["outcome", "by"], ({ outcome, by }, changed) => {
-    if (changed !== "by") {
+  filters(["outcome", "by", "sort"], ({ outcome, by, sort }, changed) => {
+    if (changed !== "by") gapChart("gaps", outcome, sort);
+    if (!changed || changed === "outcome") {
       servicesChart("services", outcome);
       load(["heatmap"], () => Promise.all([get("services-by-type"), get("disability-types")]), ([d, types]) => {
         const services = servicesFor(d.services, outcome), people = Object.fromEntries(types.types.map((t) => [t.type, t.n]));
@@ -339,8 +346,20 @@ function inclusion() {
         showCounties();
       });
     }
+    if (changed === "sort") return;
     $("breakdown-caption").textContent = `Share ${EXCLUDED[outcome]}`;
     breakdownChart("breakdown", outcome, by);
+  });
+}
+
+/* The gap between the two groups in each service, in the chosen order: widest gap first, most used first, or as in the survey. */
+function gapChart(id, outcome, sort) {
+  load([id], () => get("indicators"), (d) => {
+    const rows = servicesFor(d.indicators, outcome).map((i) => ({ label: i.label, values: pair(i) }));
+    const gap = (r) => Math.abs(r.values.pwd.estimate - r.values.non.estimate);
+    if (sort === "gap") rows.sort((a, b) => gap(b) - gap(a));
+    if (sort === "use") rows.sort((a, b) => b.values.non.estimate - a.values.non.estimate);
+    dumbbellChart($(id), rows, BOTH, { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: pct, first: "Service", label: "Gap in the use of each service, in percentage points" });
   });
 }
 
@@ -412,7 +431,7 @@ const asPercent = (v) => ({ estimate: v.estimate * 100, ci_low: v.ci_low * 100, 
 const SHORT_TYPES = { "Cognitive or communication": "Cognitive", "All persons with disabilities": "All with disabilities" };
 
 function groupChart(id, all, family, key, name) {
-  const groups = all.filter((g) => g.family === family), options = { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, first: "Group", label: `${name} by ${family}` };
+  const groups = all.filter((g) => g.family === family), options = { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, gap: true, first: "Group", label: `${name} by ${family}` };
   if (family === "disability") {
     return columnChart($(id), groups.map((g) => ({ label: SHORT_TYPES[g.label] || g.label, note: `${count(g.excluded)} excluded people${g.small_group ? ", small group" : ""}`,
       values: { [g.pwd_only ? "pwd" : "non"]: asPercent(g[key]) } })), BOTH, options);

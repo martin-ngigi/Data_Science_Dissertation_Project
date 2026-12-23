@@ -19,6 +19,13 @@ class DashboardTests(SimpleTestCase):
                 ids = re.findall(r'\bid="([^"]+)"', response.content.decode())
                 self.assertEqual(len(ids), len(set(ids)))
 
+    def test_gap_chart_and_county_comparison_have_their_controls(self):
+        inclusion = self.client.get(reverse("dashboard:inclusion"))
+        self.assertContains(inclusion, 'id="gaps"')
+        for order in ("gap", "use", "survey"):
+            self.assertContains(inclusion, f'name="sort" value="{order}"')
+        self.assertContains(self.client.get(reverse("dashboard:overview")), 'id="compare"')
+
     def test_static_files_exist(self):
         for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "icon.svg", "chevrons.svg"):
             self.assertIsNotNone(finders.find(f"dashboard/{name}"), name)

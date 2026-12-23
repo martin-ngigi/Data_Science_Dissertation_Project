@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "DJANGO_DEBUG=1 exec .venv/bin/python manage.py runserver 127.0.0.1:8791"],
+      "port": 8791
+    }
+  ]
+}

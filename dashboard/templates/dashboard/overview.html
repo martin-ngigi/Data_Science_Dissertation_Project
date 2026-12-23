@@ -36,7 +36,7 @@
   <div class="chart" id="access"></div>
 </section>
 <h2 class="section">Map of Kenya</h2>
-<p class="section-text">Choose what to show, then select a county to see how it compares with the whole country.</p>
+<p class="section-text">Choose what to show, then select a county to see how it compares with the whole country or with another county.</p>
 <section class="card map-card" aria-labelledby="map-title">
   <div class="map-main">
     <div class="card-head"><div><h2 id="map-title">Digital exclusion by county</h2><p class="caption" id="map-caption"></p></div>
@@ -45,7 +45,8 @@
     <div class="chart" id="map"></div>
   </div>
   <div class="map-side">
-    <label class="popup"><span>County</span><select id="county"></select></label>
+    <div class="pickers"><label class="popup"><span>County</span><select id="county"></select></label>
+    <label class="popup"><span>Compare with</span><select id="compare"></select></label></div>
     <h3 id="county-name"></h3>
     <p class="description" id="county-text"></p>
     <div class="chart" id="profile"></div>

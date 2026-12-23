@@ -1,8 +1,8 @@
 /* Small SVG charts without dependencies, in the style of Apple's analytics pages: tiles with a soft area (sparkChart), gradient columns
    (columnChart, skylineChart), lines (lineChart), ranked lists (rankChart), segmented scales (scaleChart), coloured tables (cohortChart),
-   rings and pies (donutChart, pieChart), bars (rowChart, pushChart), scatterChart, mapChart and pictogram.
+   rings and pies (donutChart, pieChart), bars (rowChart, pushChart), gaps (dumbbellChart), scatterChart, mapChart and pictogram.
    They take series [{key, name}] whose key ("pwd" or "non") is also the CSS class that sets the colour,
-   and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, CSV and PNG. */
+   and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, copying, CSV, PNG, SVG and full screen. */
 
 import { expand, fade, finishAll, move, perform, pop, raise, trace, turn, whenSeen, widen } from "./motion.js";
 
@@ -59,19 +59,36 @@ function save(name, url) {
   link.remove();
 }
 
-function saveCsv(title, rows, series, o) {
-  const quote = (v) => (/[",\n]/.test(v) ? `"${String(v).replaceAll('"', '""')}"` : v);
-  const lines = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high"]];
+function lines(rows, series, o) {
+  const out = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high"]];
   for (const r of rows) for (const s of series) {
     const v = r.values[s.key];
-    if (v) lines.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? ""]);
+    if (v) out.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? ""]);
   }
-  const text = "\ufeff" + lines.map((l) => l.map(quote).join(",")).join("\r\n");
+  return out;
+}
+
+function saveCsv(title, rows, series, o) {
+  const quote = (v) => (/[",\n]/.test(v) ? `"${String(v).replaceAll('"', '""')}"` : v);
+  const text = "\ufeff" + lines(rows, series, o).map((l) => l.map(quote).join(",")).join("\r\n");
   save(`${slug(title)}.csv`, `data:text/csv;charset=utf-8,${encodeURIComponent(text)}`);
 }
 
-/* Copies the drawn chart with its current colours, adds the title and legend, and saves a PNG at double size. */
-async function saveImage(title, host, svg) {
+/* Tab-separated, so that it pastes into a spreadsheet or a table in a word processor. */
+async function copyData(button, rows, series, o) {
+  let done;
+  try {
+    await navigator.clipboard.writeText(lines(rows, series, o).map((l) => l.join("\t")).join("\n"));
+    done = "Copied";
+  } catch {
+    done = "Could not copy";
+  }
+  button.textContent = live.textContent = done;
+  setTimeout(() => { button.textContent = "Copy data"; }, 1600);
+}
+
+/* Copies the drawn chart with its current colours and adds the title, legend and source. Saved as SVG, or as a PNG at double size. */
+async function saveImage(title, host, svg, kind) {
   finishAll(svg);
   const copy = svg.cloneNode(true);
   const from = svg.querySelectorAll("*"), to = copy.querySelectorAll("*");
@@ -103,8 +120,10 @@ async function saveImage(title, host, svg) {
   copy.setAttribute("height", h);
   outer.append(copy);
   draw(outer, "text", { x: margin, y: H - 14, "font-size": 11, fill: ink, opacity: 0.7 }, "Source: 2024 FinAccess Household Survey, author’s analysis");
+  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(outer))}`;
+  if (kind === "svg") return save(`${slug(title)}.svg`, url);
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(outer))}`;
+  image.src = url;
   await image.decode();
   const canvas = el("canvas", { width: W * 2, height: H * 2 });
   canvas.getContext("2d").drawImage(image, 0, 0);
@@ -119,16 +138,44 @@ function tools(host, svg, table, rows, series, o, open) {
   table.hidden = !open;
   const show = (on) => { toggle.textContent = on ? "Hide data" : "Show data"; toggle.setAttribute("aria-expanded", on); };
   show(open);
-  const bar = el("div", { class: "tools", role: "group" }, toggle, button("Save data", () => saveCsv(title, rows, series, o)), button("Save image", () => saveImage(title, host, svg)));
+  const copy = button("Copy data", () => copyData(copy, rows, series, o));
+  const card = host.closest(".card");
+  const full = document.fullscreenEnabled && card ? button("Full screen", () => (document.fullscreenElement ? document.exitFullscreen() : card.requestFullscreen()).catch(() => {})) : null;
+  full?.classList.add("full");
+  full?.setAttribute("aria-pressed", "false");
+  const bar = el("div", { class: "tools", role: "group" }, toggle, copy, button("Save CSV", () => saveCsv(title, rows, series, o)),
+    button("Save PNG", () => saveImage(title, host, svg, "png")), button("Save SVG", () => saveImage(title, host, svg, "svg")), full);
   bar.setAttribute("aria-label", `Options for ${title}`);
   return bar;
 }
 
-function showTip(row, series, format, x, y, announce) {
+/* A card shown full screen hides the rest of the page, so the tooltip and the announcements move into it. */
+document.addEventListener("fullscreenchange", () => {
+  const inside = document.fullscreenElement;
+  (inside || document.body).append(tooltip, live);
+  hideTip();
+  document.querySelectorAll("button.full").forEach((b) => {
+    const on = b.closest(".card") === inside;
+    b.textContent = on ? "Exit full screen" : "Full screen";
+    b.setAttribute("aria-pressed", on);
+  });
+});
+
+// a difference that rounds to zero has no sign
+const signed = (d, digits = 1) => { const text = Math.abs(d).toFixed(digits); return `${Number(text) === 0 ? "" : d > 0 ? "+" : "−"}${text}`; };
+
+function showTip(row, series, o, x, y, announce) {
+  const format = o.format;
   const lines = series.filter((s) => row.values[s.key]).map((s) => {
     const v = row.values[s.key];
     return el("div", { class: /^(pwd|non|place|national|rest|[cs]\d)$/.test(s.key) ? s.key : "no-swatch" }, el("strong", {}, format(v.estimate)), " ", el("span", {}, (s.short || s.name) + range(v, format)));
   });
+  // with `gap`, the difference between the two groups in percentage points
+  const [p, n] = [row.values.pwd, row.values.non];
+  if (o.gap && p && n && series.some((s) => s.key === "pwd") && series.some((s) => s.key === "non")) {
+    const d = p.estimate - n.estimate;
+    lines.push(el("div", { class: "no-swatch gap" }, el("strong", {}, `${signed(d)} points`), " ", el("span", {}, "with disabilities")));
+  }
   tooltip.replaceChildren(el("p", {}, row.label + (row.note ? ` · ${row.note}` : "")), ...lines);
   const fresh = tooltip.hidden;
   tooltip.hidden = false;
@@ -144,7 +191,6 @@ function hideTip() { tooltip.hidden = true; }
 
 /* Draws now and again whenever the width changes; keeps the data table open state and focus. */
 function mount(host, rows, series, o, render) {
-  const format = o.format;
   observers.get(host)?.disconnect();
   const open = host.querySelector(".table-wrap")?.hidden === false;
   const table = dataTable(rows, series, o);
@@ -165,7 +211,7 @@ function mount(host, rows, series, o, render) {
     if (i < 0) return hideTip();
     targets[i].classList.add("active");
     if (x == null) { const b = targets[i].getBoundingClientRect(); x = b.left + b.width / 2; y = b.top + Math.min(b.height, 60) / 2; }
-    showTip(rows[i], series, format, x, y, announce);
+    showTip(rows[i], series, o, x, y, announce);
   };
   svg.addEventListener("pointerleave", () => activate(-1));
   svg.addEventListener("blur", () => activate(-1));
@@ -475,6 +521,33 @@ export function pushChart(host, rows, series, o) {
     draw(svg, "text", { x: left, y: rows.length * h + 14 }, "← Lowers risk");
     draw(svg, "text", { x: w, y: rows.length * h + 14, "text-anchor": "end" }, "Raises risk →");
     size(svg, w, rows.length * h + 20);
+    return targets;
+  });
+}
+
+/* Two dots on one line for each row, joined by a bar the length of the gap between the two series, which is written on the right.
+   options: max, ticks, tick, format */
+export function dumbbellChart(host, rows, series, o) {
+  mount(host, rows, series, { ...o, legend: true, gap: true }, (svg, w, activate) => {
+    const [a, b] = series, narrow = w < 520, h = narrow ? 54 : 38, top = 24, gapWidth = 64, left = narrow ? 8 : Math.min(220, w * 0.32), right = w - gapWidth - 10;
+    const x = (v) => left + (Math.max(0, Math.min(o.max, v)) / o.max) * (right - left), bottom = top + rows.length * h;
+    for (const t of o.ticks) {
+      draw(svg, "line", { class: t === o.ticks[0] ? "axis" : "gridline", x1: x(t), x2: x(t), y1: top - 4, y2: bottom });
+      draw(svg, "text", { x: x(t), y: top - 10, class: "tick", "text-anchor": "middle" }, o.tick(t));
+    }
+    draw(svg, "text", { x: w, y: top - 10, class: "tick", "text-anchor": "end" }, "Gap");
+    const targets = rows.map((r, i) => {
+      const y = top + i * h, g = draw(svg, "g"), va = r.values[a.key].estimate, vb = r.values[b.key].estimate, cy = narrow ? y + 38 : y + h / 2;
+      const lo = x(Math.min(va, vb)), hi = x(Math.max(va, vb));
+      draw(g, "rect", { class: "hover", x: -8, y, width: w + 16, height: h, rx: 10 });
+      draw(g, "text", { x: 0, y: narrow ? y + 18 : cy + 5, class: "strong" }, r.label);
+      widen(draw(g, "rect", { class: "link", x: lo, y: cy - 2, width: Math.max(0, hi - lo), height: 4, rx: 2 }), r.label, Math.max(0, hi - lo), right - left, i * 40);
+      for (const [s, v] of [[b, vb], [a, va]]) pop(draw(draw(g, "g", { class: s.key }), "circle", { class: "mark", cx: x(v), cy, r: 7 }), i * 40 + 250);
+      fade(draw(g, "text", { x: w, y: cy + 5, class: "strong num", "text-anchor": "end" }, signed(va - vb, 0)), i * 40 + 400);
+      onPoint(draw(g, "rect", { x: 0, y, width: w, height: h, fill: "transparent" }), (e) => activate(i, e.clientX, e.clientY));
+      return g;
+    });
+    size(svg, w, bottom + 4);
     return targets;
   });
 }

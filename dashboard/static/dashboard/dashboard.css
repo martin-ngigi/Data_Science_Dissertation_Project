@@ -105,6 +105,7 @@ main > .card + .card, .grid + .card, .card + .grid, .grid + .grid { margin-top: 
 .map-foot { grid-column: 1 / -1; border-top: 1px solid var(--separator); padding-top: 1.25rem; }
 .map-side { border-left: 1px solid var(--separator); padding-left: 2rem; }
 .map-side h3 { margin: 1.25rem 0 0; font-size: 1.375rem; font-weight: 700; }
+.pickers { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .about dt { font-weight: 600; margin-top: .875rem; }
 .about dd { color: var(--label2); }
 .about > p { margin-top: 1rem; }
@@ -190,6 +191,10 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
 #tooltip p { color: var(--label2); } #tooltip div { display: flex; align-items: center; gap: .4375rem; }
 #tooltip div::before { content: ""; width: 12px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
 #tooltip div.no-swatch::before { display: none; }
+#tooltip .gap { margin-top: .3125rem; padding-top: .3125rem; border-top: 1px solid var(--separator); }
+.link { fill: var(--axis); }
+.card:fullscreen { overflow-y: auto; padding: 2rem max(2rem, (100% - 72rem) / 2); border-radius: 0; }
+.card::backdrop { background: var(--card); }
 #tooltip strong { font-variant-numeric: tabular-nums; }
 
 .from-bottom { transform-box: fill-box; transform-origin: 50% 100%; } .from-centre { transform-box: fill-box; transform-origin: 50% 50%; }
