@@ -1,0 +1,10 @@
+# Needed only to repeat the analysis (python manage.py run_pipeline)
+-r requirements.txt
+pandas==3.1.2
+pyreadstat==1.3.9
+scipy
+statsmodels==0.15.0
+scikit-learn==1.10.0
+imbalanced-learn==0.14.2
+shap==0.54.1
+matplotlib==3.11.2
