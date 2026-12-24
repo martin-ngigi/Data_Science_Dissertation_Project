@@ -1,0 +1,670 @@
+{
+ "tool": "axe-core 4.14.1",
+ "pages": 7,
+ "views": [
+  "light",
+  "dark",
+  "easy read",
+  "Kiswahili",
+  "phone",
+  "zoom 400%"
+ ],
+ "runs": 42,
+ "violations": [],
+ "needs_review": [
+  {
+   "page": "/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 290,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 199,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 120,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 227,
+   "example": "<select name=\"model\"><option value=\"xgboost\">XGBoost</option><option value=\"random_forest\">Random Forest</option><option value=\"logistic_regression\">Logistic re",
+   "why": "Fix any of the following:\n  Element's background color could not be determined due to a background image",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 57,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "light",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 290,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 199,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 120,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 227,
+   "example": "<select name=\"model\"><option value=\"xgboost\">XGBoost</option><option value=\"random_forest\">Random Forest</option><option value=\"logistic_regression\">Logistic re",
+   "why": "Fix any of the following:\n  Element's background color could not be determined due to a background image",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 57,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "dark",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 290,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 199,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 111,
+   "example": "<select name=\"weight\"><option value=\"trimmed\">Trimmed</option><option value=\"full\">Full</option><option value=\"unweighted\">None</option></select>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined due to a background image",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 239,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 57,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "easy read",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Inclusion in Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 290,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 199,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 120,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 236,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 58,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined due to a background image",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "Kiswahili",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 9,
+   "example": "<p class=\"app-name\"><img src=\"/static/dashboard/icon.svg\" alt=\"\">Ujumuishi Kenya</p>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 273,
+   "example": "<text x=\"20\" y=\"114\" class=\"tick\">Age 18–25</text>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 198,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+   "reasons": [
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 118,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 246,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 53,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 6,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "phone",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 14,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 281,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/inclusion/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 198,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+   "reasons": [
+    "bgOverlap",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/factors/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 119,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/models/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 246,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "shortTextContent"
+   ]
+  },
+  {
+   "page": "/estimate/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 54,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+   "reasons": [
+    "bgImage",
+    "bgOverlap",
+    "elmPartiallyObscured",
+    "imgNode",
+    "pseudoContent"
+   ]
+  },
+  {
+   "page": "/actions/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 6,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  },
+  {
+   "page": "/model-card/",
+   "view": "zoom 400%",
+   "rule": "color-contrast",
+   "impact": "serious",
+   "elements": 22,
+   "example": "<span>Overview</span>",
+   "why": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
+   "reasons": [
+    "elmPartiallyObscured"
+   ]
+  }
+ ],
+ "sideways_scroll": [],
+ "keyboard": {
+  "/": {
+   "stops": 167,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/inclusion/": {
+   "stops": 74,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/factors/": {
+   "stops": 64,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/models/": {
+   "stops": 97,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/estimate/": {
+   "stops": 31,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/actions/": {
+   "stops": 18,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  },
+  "/model-card/": {
+   "stops": 13,
+   "left_the_page": true,
+   "without_visible_focus": [],
+   "smaller_than_24px": []
+  }
+ }
+}

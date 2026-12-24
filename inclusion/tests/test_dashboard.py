@@ -1,16 +1,18 @@
 import re
+from html import unescape
+from pathlib import Path
 
 from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from dashboard.views import PAGES
+from dashboard.views import ACTIONS, EXTRA, PAGES
 
 
 class DashboardTests(SimpleTestCase):
     def test_pages(self):
-        for name, _, title in PAGES:
+        for name, _, title in PAGES + EXTRA:
             with self.subTest(page=name):
                 response = self.client.get(reverse(f"dashboard:{name}"))
                 self.assertContains(response, f"<h1>{title}</h1>", html=True)
@@ -29,8 +31,27 @@ class DashboardTests(SimpleTestCase):
             self.assertContains(overview, f'id="{name}"')
         self.assertContains(overview, "<h3>Data sources</h3>", html=True)
 
+    def test_every_long_explanation_has_an_easy_one(self):
+        for name, _, _ in PAGES + EXTRA:
+            page = self.client.get(reverse(f"dashboard:{name}")).content.decode()
+            self.assertEqual(len(re.findall(r'class="[^"]*has-easy', page)), len(re.findall(r'class="[^"]*(?<!has-)easy"', page)), name)
+
+    def test_translated_pages_have_kiswahili_for_every_easy_text(self):
+        words = Path(finders.find("dashboard/sw.js")).read_text()
+        for name in ("overview", "inclusion", "actions"):
+            page = self.client.get(reverse(f"dashboard:{name}")).content.decode()
+            for text in re.findall(r'<p class="[^"]*(?<!has-)easy">([^<]*)</p>', page):
+                self.assertIn(f'"{unescape(text)}": "', words)
+
+    def test_actions_link_to_evidence_that_exists(self):
+        for action in ACTIONS:
+            anchor = action["anchor"].partition("#")[2]
+            page = self.client.get(reverse(action["page"]))
+            if anchor:
+                self.assertContains(page, f'id="{anchor}"')
+
     def test_static_files_exist(self):
-        for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "icon.svg", "chevrons.svg"):
+        for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "title.js", "reading.js", "sw.js", "icon.svg", "chevrons.svg"):
             self.assertIsNotNone(finders.find(f"dashboard/{name}"), name)
 
     def test_strict_policy_is_lifted_only_for_docs(self):

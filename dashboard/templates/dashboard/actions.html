@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}What the findings suggest could be done, and by whom.{% endblock %}
+{% block content %}
+<p class="section-text first">Each action follows from a result on this site. The survey shows where help is most likely to matter. It does not prove that an action will work, so each one should be tried and measured first.</p>
+<div class="actions" id="actions">
+{% for a in actions %}<section class="card action" aria-labelledby="{{ a.id }}-title">
+  <div class="stat" id="{{ a.id }}"></div>
+  <div><h2 id="{{ a.id }}-title">{{ forloop.counter }}. <span>{{ a.title }}</span></h2>
+  <p class="description has-easy">{{ a.text }}</p><p class="description easy">{{ a.easy }}</p>
+  <p class="who"><strong>Who could act</strong> <span>{{ a.who }}</span></p>
+  <p><a href="{% url a.page %}{{ a.anchor }}">See the evidence</a></p></div>
+</section>
+{% endfor %}</div>
+{% endblock %}

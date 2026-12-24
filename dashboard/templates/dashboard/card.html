@@ -1,0 +1,17 @@
+{% extends "dashboard/base.html" %}
+{% block lead %}What the prediction models are for, how well they work and where they fail.{% endblock %}
+{% block content %}
+<section class="card about" aria-labelledby="what-title"><h2 id="what-title">About the models</h2><dl id="card-what"></dl></section>
+<div class="grid two">
+<section class="card" aria-labelledby="for-title"><h2 id="for-title">Made for</h2><ul class="points" id="made_for"></ul></section>
+<section class="card" aria-labelledby="not-title"><h2 id="not-title">Must not be used for</h2><ul class="points" id="not_for"></ul></section>
+</div>
+<section class="card" aria-labelledby="works-title"><h2 id="works-title">How well they work</h2>
+<p class="description has-easy">“Found” is the share of excluded people whom the model picks out. “False alarms” is the share of other people who are flagged by mistake. A fair model would have similar figures in every row.</p><p class="description easy">A fair model has nearly the same numbers in every row. This one does not.</p>
+<div class="table-wrap" id="card-table" tabindex="0" role="region" aria-label="Results by type of disability"></div></section>
+<div class="grid two">
+<section class="card" aria-labelledby="data-title"><h2 id="data-title">Data</h2><ul class="points" id="data"></ul></section>
+<section class="card" aria-labelledby="limits-title"><h2 id="limits-title">Limits</h2><ul class="points" id="limits"></ul></section>
+</div>
+<section class="card" aria-labelledby="safe-title"><h2 id="safe-title">Safeguards</h2><ul class="points" id="safeguards"></ul></section>
+{% endblock %}

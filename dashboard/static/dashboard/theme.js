@@ -7,6 +7,12 @@
   try { choice = localStorage.getItem("theme"); } catch { /* storage may be blocked */ }
   if (choice !== "light" && choice !== "dark") choice = null;
 
+  // easy read and language are set here too, so that the page never changes after it is drawn (reading.js connects the controls)
+  try {
+    if (localStorage.getItem("easy") === "1") root.dataset.easy = "";
+    if (localStorage.getItem("language") === "sw") root.lang = "sw";
+  } catch { /* storage may be blocked */ }
+
   const apply = () => {
     const theme = choice || (system.matches ? "dark" : "light");
     root.dataset.theme = theme;
