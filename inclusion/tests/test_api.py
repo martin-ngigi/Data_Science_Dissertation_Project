@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
+from inclusion import urls
 from inclusion.services import results
 from inclusion.services.predictor import disability_type, get_predictor
 
@@ -48,6 +49,25 @@ class ResultEndpointTests(ApiTestCase):
 
     def test_unknown_filter_is_rejected(self):
         self.assertEqual(self.client.get("/api/factors/?outcome=other").status_code, 400)
+
+    def test_every_endpoint_is_described_in_the_documentation(self):
+        paths = self.client.get("/api/schema/", headers={"accept": "application/vnd.oai.openapi+json"}).json()["paths"]
+        self.assertEqual(len(paths), len(urls.urlpatterns))
+        for path, operations in paths.items():
+            for method, operation in operations.items():
+                with self.subTest(endpoint=f"{method} {path}"):
+                    self.assertTrue(operation.get("summary"))
+                    self.assertTrue(operation.get("description"))
+
+    def test_chart_accepts_a_request_for_png(self):
+        """The interactive documentation sends this header."""
+        response = self.client.get("/api/charts/fig_access/", headers={"accept": "image/png"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertTrue(b"".join(response.streaming_content).startswith(b"\x89PNG"))
+        missing = self.client.get("/api/charts/fig_missing/", headers={"accept": "image/png"})
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(missing["Content-Type"], "application/json")
 
     def test_charts(self):
         response = self.client.get("/api/charts/fig_heatmap/")
