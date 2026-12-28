@@ -9,9 +9,13 @@ Needs Python 3.12 or later. Check with `python3 --version` first: the Python tha
 the install below stops with `No matching distribution found for django`. Install a newer one from
 [python.org](https://www.python.org/downloads/) or with `brew install python`.
 
+Clone the Repo (ONE TIME COMMAND):
 ```bash
 git clone https://github.com/martin-ngigi/Data_Science_Dissertation_Project.git
 cd Data_Science_Dissertation_Project
+```
+Run the project
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -43,9 +47,43 @@ python manage.py extract_data
 |---|---|---|
 | Overview `/` | Headline figures with trends by age, pie charts, map of Kenya with county profiles, main findings and further charts | `summary`, `composition`, `county-measures`, `map`, `prevalence`, `disability-types`, `breakdown`, `indicators`, `distribution`, `index-link`, `counties`, `factors`, `fairness` |
 | Inclusion `/inclusion/` | Level of inclusion (pies and rings), use of services, table shaded by type of disability, exclusion by background, spread of scores, all 47 counties | `composition`, `indicators`, `services-by-type`, `breakdown`, `distribution`, `counties` |
-| Factors `/factors/` | Odds ratios, education of each group, link between digital and financial inclusion, cash transfers | `factors`, `composition`, `index-link`, `mediation`, `cash-transfers` |
-| Models `/models/` | Performance, models for persons with disabilities (training approaches, joint model, five groups), people found and false alarms by group, drivers | `models`, `disability-models`, `service-groups`, `fairness`, `importance` |
+| Factors `/factors/` | Odds ratios, education of each group, parts of the gap, link between digital and financial inclusion, cash transfers | `factors`, `composition`, `decomposition`, `index-link`, `mediation`, `cash-transfers` |
+| Models `/models/` | Performance, models for persons with disabilities (training approaches, joint model, five groups), people found and false alarms by group, slider to try other cut-offs, a fairer cut-off by type of disability, drivers | `models`, `disability-models`, `service-groups`, `fairness`, `thresholds`, `mitigation`, `importance` |
 | Estimate `/estimate/` | Risk of each kind of exclusion, the four profiles, main influences and similar people for a set of answers | `options`, `predict` |
+| Actions `/actions/` | Six recommendations, each with its figure, who could act and a link to the evidence | `indicators`, `disability-types`, `importance`, `cash-transfers`, `fairness`, `summary` |
+| Model card `/model-card/` | What the models are for, what they must not be used for, results by type of disability, data and limits | `model-card` |
+
+### Screenshots
+
+**Overview:** the headline figures, with pie charts and people figures below.
+
+![Overview page: 61.5% of persons with disabilities are digitally excluded, 13.4% are financially excluded, and 5.1% of adults have a disability](docs/screenshots/overview.png)
+
+**Map of Kenya:** on the Overview page, shaded by county for all adults.
+
+![Map of Kenya on the Overview page, with the counties shaded](docs/screenshots/county-map.png)
+
+| Inclusion | Factors |
+|---|---|
+| ![Inclusion page: pie charts of the level of digital inclusion with and without disabilities](docs/screenshots/inclusion.png) | ![Factors page: the odds ratio falls from 2.99 to 1.28 as controls are added](docs/screenshots/factors.png) |
+
+| Models | Estimate |
+|---|---|
+| ![Models page: 82% of digitally excluded people are found and 69% of flags are correct](docs/screenshots/models.png) | ![Estimate page: the form filled in with an example, and the estimated risks](docs/screenshots/estimate.png) |
+
+| Actions | Model card |
+|---|---|
+| ![Actions page: recommendations, each with its figure and who could act](docs/screenshots/actions.png) | ![Model card page: what the models are for, what they must not be used for, and how well they work](docs/screenshots/model-card.png) |
+
+| Dark appearance | Kiswahili (draft) |
+|---|---|
+| ![Overview page in dark appearance](docs/screenshots/overview-dark.png) | ![Overview page in Kiswahili](docs/screenshots/overview-kiswahili.png) |
+
+**On a phone:** the sidebar becomes a tab bar.
+
+<img src="docs/screenshots/overview-phone.png" alt="Overview page on a phone, with a tab bar at the bottom" width="280">
+
+### How it is built
 
 The pages are Django templates in `dashboard/templates/`; `dashboard/static/dashboard/dashboard.js` fetches the results from the
 API and `charts.js` draws the charts and `motion.js` moves them, so there is no build step and no JavaScript package to install. The design follows
@@ -55,6 +93,10 @@ the device setting and remembers the reader's choice in the browser. Each chart 
 lines for ordered groups such as age, columns and bars for comparing amounts, ranked lists, a map and a scatter plot for counties, a shaded
 table for many values at once, a waterfall for parts of a total and a segmented scale for one estimate. Every chart can be read with the arrow keys or as a table, and
 most can be saved as data (CSV) or as an image (PNG).
+
+The header also has an **Easy read** switch (larger text, short sentences and a Listen button on each card that has a short explanation) and a **Kiswahili** version of
+the Overview, Inclusion and Actions pages. The Kiswahili is a draft in `dashboard/static/dashboard/sw.js` and should be checked by a fluent speaker.
+The Listen button uses the voices of the reader's own device, so it appears in Kiswahili only if the device has a Kiswahili voice.
 
 The county outlines come from the R package rKenyaCensus (MIT licence, see `inclusion/data/LICENCE.txt`) and were simplified with
 `research/county_map.py`. The map shows all adults, because too few persons with disabilities were interviewed in each county.
@@ -81,6 +123,9 @@ The county outlines come from the R package rKenyaCensus (MIT licence, see `incl
 | `disability-models/` | RQ4, training approaches and the joint model, tested on persons with disabilities | `outcome` |
 | `service-groups/` | RQ4, five groups of persons with disabilities by services used | |
 | `fairness/` | RQ5, performance by group | `outcome`, `model` |
+| `mitigation/`, `thresholds/` | RQ5, three ways to set the cut-off, and results at every cut-off | `outcome` |
+| `decomposition/` | RQ2, what the gap in exclusion is made of | `outcome`, `weight` |
+| `model-card/` | Purpose, limits and results of the models | |
 | `charts/`, `charts/<name>/` | Charts as PNG | |
 | `options/` | Accepted values for predictions | |
 | `predict/`, `predict/batch/` | POST, risks, profile, influences and similar people for one person or up to 100 | |
@@ -126,6 +171,8 @@ python manage.py run_pipeline
 | `pwd_models.py` | Models for persons with disabilities: training approaches, joint model, latent class analysis |
 | `chart_data.py`, `figures.py`, `extra_figs.py`, `more_figures.py` | Charts |
 | `train_models.py` | Exports the models to `artifacts/`, only if they reproduce the reported scores |
+| `extensions.py` | Cut-offs by type of disability, decomposition of the gap, Holm correction and E-values |
+| `dashboard_figs.py`, `extension_figs.py`, `diagrams.py` | Further charts and the black-and-white diagrams of the dissertation |
 
 ## Settings (environment variables)
 
@@ -136,9 +183,34 @@ python manage.py run_pipeline
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated host names |
 | `PREDICT_API_KEY` | If set, predictions need the same value in `X-API-Key`. The Estimate page then asks for it |
 
-Before any public deployment: run `python manage.py collectstatic` (with `DJANGO_DEBUG` unset the site serves the collected files
-through WhiteNoise), use a production server such as Gunicorn, serve over HTTPS, set `PREDICT_API_KEY`, and use a shared cache (the request limit is
-otherwise counted separately in each server process).
+To run it as a public site (Linux or macOS), on a host that provides HTTPS:
+
+```bash
+pip install -r requirements-server.txt
+export DJANGO_SECRET_KEY="a long random value" DJANGO_ALLOWED_HOSTS="your.domain" PREDICT_API_KEY="another long random value"
+python manage.py collectstatic --noinput
+gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 4
+```
+
+With `DJANGO_DEBUG` unset the site serves the collected files through WhiteNoise. One worker keeps the request limit exact, because it is
+counted separately in each server process; use a shared cache before adding workers.
+
+## Tests
+
+```bash
+python manage.py test
+```
+
+The accessibility test checks every page against the automatic rules for WCAG 2.2 A and AA with axe-core, in light, dark, easy read, Kiswahili, phone and 400%
+zoom views, and follows the Tab key through each page. Start the server first, then:
+
+```bash
+pip install -r accessibility/requirements.txt
+playwright install chromium
+python accessibility/check.py
+```
+
+Automatic rules find only some problems. The site has not yet been tested with screen reader users. GitHub runs both kinds of test on every push (`.github/workflows/tests.yml`).
 
 ## Responsible use
 
