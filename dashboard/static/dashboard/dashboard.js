@@ -1,12 +1,19 @@
 /* Fills the pages from the REST API. Every number on screen comes from a response; none is written here. */
 import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
+import { connectReading, language, t } from "./reading.js";
+import { connectTitle } from "./title.js";
+
+connectReading();
+connectTitle();
 
 document.querySelectorAll(".segmented").forEach(slidingThumb);
 revealOnScroll(document.querySelectorAll("main .card, main .list, h2.section, .section-row, .section-text, .tile-note"));
 
 const API = document.body.dataset.api;
 const $ = (id) => document.getElementById(id);
+/* A sentence that a script writes: English, or Kiswahili when that is chosen. */
+const say = (english, kiswahili) => (language === "sw" ? kiswahili : english);
 const pct = (v) => `${v.toFixed(1)}%`;
 const share = (v) => `${Math.round(v * 100)}%`;
 const whole = (v) => `${Math.round(v)}%`;
@@ -17,7 +24,7 @@ const NON = { key: "non", name: "Without disabilities" };
 const BOTH = [PWD, NON];
 const ALL = [{ key: "non", name: "All adults" }];
 const pair = (r) => ({ pwd: r.persons_with_disabilities, non: r.without_disabilities });
-const EXCLUDED = { digital: "digitally excluded", financial: "financially excluded" };
+const EXCLUDED = { digital: "digitally excluded", financial: "financially excluded" }, EXCLUDED_SW = { digital: "waliotengwa kidijitali", financial: "waliotengwa kifedha" };
 
 /* ---------- Loading ---------- */
 
@@ -178,11 +185,11 @@ function overview() {
     for (const [outcome, rows, max] of [["digital", byAge(digital), 100], ["financial", byAge(financial), 45]]) {
       const v = pair(d[`${outcome}ly_excluded_percent`]);
       stat($(outcome), pct(v.pwd.estimate), "of persons with disabilities", (chart) => sparkChart(chart, rows, [{ key: "pwd", name: EXCLUDED[outcome] }], { max, format: pct, ends, label: `Persons with disabilities ${EXCLUDED[outcome]}, by age` }),
-        `+${(v.pwd.estimate - v.non.estimate).toFixed(1)} points`);
+        say(`+${(v.pwd.estimate - v.non.estimate).toFixed(1)} points`, `+${(v.pwd.estimate - v.non.estimate).toFixed(1)} pointi`));
     }
     const all = parts.compositions.disability.groups[0].shares.pwd.estimate;
     stat($("share"), pct(all), "of all adults in Kenya", (chart) => sparkChart(chart, ages.ages.map((a) => ({ label: `Age ${a.age.toLowerCase()}`, note: `${count(a.n)} people`, values: { non: a } })), [{ key: "non", name: "have a disability" }], { max: 20, format: pct, ends, label: "Share of adults with a disability, by age" }),
-      `1 in ${Math.round(100 / all)}`);
+      say(`1 in ${Math.round(100 / all)}`, `1 kati ya ${Math.round(100 / all)}`));
     $("people").classList.add("people-chart");
     pictogram($("people"), ["digital", "financial"].flatMap((outcome) => {
       const v = pair(d[`${outcome}ly_excluded_percent`]), name = EXCLUDED[outcome][0].toUpperCase() + EXCLUDED[outcome].slice(1);
@@ -223,10 +230,12 @@ function overview() {
     const missed = fairness.groups.filter((g) => g.family === "disability").reduce((a, b) => (b.recall.estimate < a.recall.estimate ? b : a));
     const odds = factors.any_disability;
     const items = [
-      ["inclusion/", `Widest gap: ${widest.label.toLowerCase()}`, `${whole(widest.persons_with_disabilities.estimate)} of persons with disabilities, ${whole(widest.without_disabilities.estimate)} of others`],
-      ["inclusion/#counties-title", "Where people live matters", `Digital exclusion ranges from ${whole(low.estimate)} in ${low.county} to ${whole(high.estimate)} in ${high.county}`],
-      ["factors/", odds.ci_low > 1 ? "A digital gap remains after controls" : "The digital gap is uncertain after controls", `Odds of digital exclusion are ${ratio(odds.estimate)} times those of similar people without disabilities`],
-      ["models/?outcome=financial", `The financial model misses many people: ${missed.label.toLowerCase()} disability`, `It finds ${share(missed.recall.estimate)} of financially excluded people in this group`],
+      ["inclusion/", say(`Widest gap: ${widest.label.toLowerCase()}`, `Pengo kubwa zaidi: ${t(widest.label).toLowerCase()}`), say(`${whole(widest.persons_with_disabilities.estimate)} of persons with disabilities, ${whole(widest.without_disabilities.estimate)} of others`, `${whole(widest.persons_with_disabilities.estimate)} ya watu wenye ulemavu, ${whole(widest.without_disabilities.estimate)} ya wengine`)],
+      ["inclusion/#counties-title", say("Where people live matters", "Mahali watu wanapoishi ni muhimu"), say(`Digital exclusion ranges from ${whole(low.estimate)} in ${low.county} to ${whole(high.estimate)} in ${high.county}`, `Kutengwa kidijitali ni kati ya ${whole(low.estimate)} ${low.county} na ${whole(high.estimate)} ${high.county}`)],
+      ["factors/", say(odds.ci_low > 1 ? "A digital gap remains after controls" : "The digital gap is uncertain after controls", odds.ci_low > 1 ? "Pengo la kidijitali hubaki hata watu wakiwa na hali sawa" : "Pengo la kidijitali halina uhakika watu wakiwa na hali sawa"),
+        say(`Odds of digital exclusion are ${ratio(odds.estimate)} times those of similar people without disabilities`, `Uwezekano (odds) wa kutengwa kidijitali ni mara ${ratio(odds.estimate)} ya watu wanaofanana wasio na ulemavu`)],
+      ["models/?outcome=financial", say(`The financial model misses many people: ${missed.label.toLowerCase()} disability`, `Mfano wa kifedha huwakosa watu wengi: ulemavu wa ${t(missed.label).toLowerCase()}`),
+        say(`It finds ${share(missed.recall.estimate)} of financially excluded people in this group`, `Huwapata ${share(missed.recall.estimate)} ya watu waliotengwa kifedha katika kundi hili`)],
     ];
     $("insights").replaceChildren(...items.map(([href, title, detail]) =>
       el("li", {}, el("a", { href: new URL(href, new URL("../", new URL(API, location.href))).href }, el("div", {}, title, el("span", {}, detail))))));
@@ -276,8 +285,9 @@ function kenya() {
       const difference = v.ci_low > all.estimate ? "above" : v.ci_high < all.estimate ? "below" : "close to";
       $("county-name").textContent = c.county;
       $("county-text").textContent = v.estimate === 0
-        ? `No one in the sample of ${count(c.n)} adults was in this group. That does not mean there is no one in the county.`
-        : `${m.label}: ${pct(v.estimate)}, ${difference} ${other ? `the figure for ${other.county}` : "the national figure"} of ${pct(all.estimate)}. Ranked ${rank} of ${d.counties.length}, from highest to lowest. Based on ${count(c.n)} adults.`;
+        ? say(`No one in the sample of ${count(c.n)} adults was in this group. That does not mean there is no one in the county.`, `Hakuna mtu katika sampuli ya watu wazima ${count(c.n)} aliyekuwa kwenye kundi hili. Hii haimaanishi kwamba hakuna mtu kama huyo katika kaunti.`)
+        : say(`${m.label}: ${pct(v.estimate)}, ${difference} ${other ? `the figure for ${other.county}` : "the national figure"} of ${pct(all.estimate)}. Ranked ${rank} of ${d.counties.length}, from highest to lowest. Based on ${count(c.n)} adults.`,
+          `${t(m.label)}: ${pct(v.estimate)}. ${other ? other.county : "Kenya nzima"}: ${pct(all.estimate)}. Nafasi ya ${rank} kati ya ${d.counties.length}, kutoka juu zaidi hadi chini zaidi. Kutokana na watu wazima ${count(c.n)}.`);
       donutChart($("profile"), [{ label: c.county, values: { place: v } }, { label: OTHER.name, values: { [OTHER.key]: all } }], [{ ...COUNTY, name: c.county }, OTHER],
         { simple: true, format: pct, label: `${m.label}: ${c.county} and ${OTHER.name}` });
       rowChart($("others"), d.measures.filter((x) => x !== m).map((x) => ({ label: x.label, values: { place: c.values[x.code], [OTHER.key]: against(x.code) } })), [{ ...COUNTY, name: c.county }, OTHER],
@@ -285,8 +295,8 @@ function kenya() {
     };
     const map = () => {
       const m = d.measures.find((x) => x.code === measure.value);
-      $("map-title").textContent = `${m.label} by county`;
-      $("map-caption").textContent = `${m.description} National figure: ${pct(d.national[m.code].estimate)}.`;
+      $("map-title").textContent = say(`${m.label} by county`, `${t(m.label)} kwa kaunti`);
+      $("map-caption").textContent = say(`${m.description} National figure: ${pct(d.national[m.code].estimate)}.`, `Kenya nzima: ${pct(d.national[m.code].estimate)}.`);
       const rows = [...d.counties].sort((a, b) => b.values[m.code].estimate - a.values[m.code].estimate)
         .map((c) => ({ code: c.code, label: c.county, note: `${count(c.n)} adults`, values: { value: c.values[m.code] } }));
       mapChart($("map"), rows, [{ key: "value", name: m.label }], outline, { format: pct, first: "County", label: `Map of Kenya: ${m.label.toLowerCase()} by county`, selected: Number(county.value),
@@ -296,7 +306,8 @@ function kenya() {
       const m = d.measures.find((x) => x.code === measure.value), sorted = [...d.counties].sort((a, b) => b.values[m.code].estimate - a.values[m.code].estimate);
       const row = (c) => ({ rank: sorted.indexOf(c) + 1, label: c.county, note: `${count(c.n)} adults`, values: { non: c.values[m.code] } });
       const all = d.national[m.code].estimate, max = sorted[0].values[m.code].estimate;
-      $("extremes-text").textContent = `The five counties at each end for ${m.label.toLowerCase()}. The small mark on each bar is the national figure of ${pct(all)}. Neighbours in the ranking are often too close to separate with certainty.`;
+      $("extremes-text").textContent = say(`The five counties at each end for ${m.label.toLowerCase()}. The small mark on each bar is the national figure of ${pct(all)}. Neighbours in the ranking are often too close to separate with certainty.`,
+        `Kaunti tano za juu na tano za chini: ${t(m.label).toLowerCase()}. Alama ndogo kwenye kila mstari ni Kenya nzima, ${pct(all)}. Kaunti zinazofuatana mara nyingi ziko karibu sana kutofautishwa kwa uhakika.`);
       for (const [id, list] of [["highest", sorted.slice(0, 5)], ["lowest", sorted.slice(-5)]]) {
         rankChart($(id), list.map(row), [{ key: "non", name: m.label }], { max, ref: all, format: pct, first: "County", title: `Counties with the ${id} values: ${m.label.toLowerCase()}`, label: `Counties with the ${id} values: ${m.label.toLowerCase()}` });
       }
@@ -325,7 +336,7 @@ function inclusion() {
     const top = highest > 40 ? Math.ceil(highest / 20) * 20 : 40, label = `Share of adults ${EXCLUDED[counties.outcome]}, by county`;
     skylineChart($("counties"), all, ALL, { max: top, ticks: fourTicks(top), dim: term !== "", format: pct, tick: whole, first: "County", ref: { value: national, label: `Kenya ${pct(national)}` }, label });
     more.hidden = term !== "";
-    more.textContent = everyCounty ? "Show the first 10" : "Show all 47";
+    more.textContent = t(everyCounty ? "Show the first 10" : "Show all 47");
     if (!found.length) return $("county-list").replaceChildren(el("p", { class: "message" }, `No county matches “${search.value.trim()}”.`));
     rankChart($("county-list"), found, ALL, { simple: true, columns: found.length > 1, max: highest, ref: national, format: pct, first: "County", label });
   };
@@ -340,23 +351,23 @@ function inclusion() {
           services.map((s) => ({ key: s.code, name: s.label, short: SHORT_SERVICES[s.code] })), { lead: true, format: whole, first: "Type of disability", side: "People", label: "Use of services by type of disability" });
       });
       const level = outcome === "digital" ? "digital_level" : "access";
-      $("levels-title").textContent = outcome === "digital" ? "Level of digital inclusion" : "Type of financial service used";
+      $("levels-title").textContent = t(outcome === "digital" ? "Level of digital inclusion" : "Type of financial service used");
       $("levels-text").textContent = outcome === "digital"
         ? "Each pie is one group of people, divided by digital score. Among persons with disabilities the low slice is the largest. Among others the high slice is the largest."
         : "Each pie is one group of people. Formal services include banks, mobile money, SACCOs and insurance. Informal services include savings groups. Most people in both groups use a formal service, but “none” is more common among persons with disabilities.";
       compositionChart("levels", level);
       compositionChart("levels-type", level, true);
       $("levels-type-text").textContent = `Each ring is everyone with that type of disability. The number in the middle is the share ${outcome === "digital" ? "with a high digital score" : "who use a formal service"}.`;
-      $("distribution-caption").textContent = outcome === "digital" ? "Digital score, from 0 (none) to 7 (all)" : "Financial score, from 0 (none) to 6 (all)";
+      $("distribution-caption").textContent = t(outcome === "digital" ? "Digital score, from 0 (none) to 7 (all)" : "Financial score, from 0 (none) to 6 (all)");
       distributionChart("distribution", outcome);
       load(["counties"], () => get("counties", { outcome }), (d) => {
         counties = d;
-        $("counties-caption").textContent = `Share of all adults who are ${EXCLUDED[outcome]}`;
+        $("counties-caption").textContent = say(`Share of all adults who are ${EXCLUDED[outcome]}`, `Sehemu ya watu wazima wote ${EXCLUDED_SW[outcome]}`);
         showCounties();
       });
     }
     if (changed === "sort") return;
-    $("breakdown-caption").textContent = `Share ${EXCLUDED[outcome]}`;
+    $("breakdown-caption").textContent = say(`Share ${EXCLUDED[outcome]}`, `Sehemu ya watu ${EXCLUDED_SW[outcome]}`);
     breakdownChart("breakdown", outcome, by);
   });
 }
@@ -386,6 +397,13 @@ function factors() {
       const verdict = (v) => (v.ci_low > 1 ? "Clearly higher odds" : v.ci_high < 1 ? "Clearly lower odds" : "Could be no difference");
       scaleChart($("by-type"), rows.map(([label, v]) => ({ label, text: verdict(v), values: { pwd: v } })), pwd,
         { low: 0.5, cuts: [1, 1.5, 2], high: 4, tick: (c) => (c === 1 ? "1 (same)" : String(c)), format: ratio, first: "Type", label: "Adjusted odds ratio by type of disability" });
+    });
+    load(["parts"], () => get("decomposition", { outcome, weight }), (d) => {
+      const rest = d.parts.find((p) => p.factor === "Not explained").points;
+      $("parts-caption").textContent = `The gap in ${outcome} exclusion is ${d.gap.estimate} percentage points. ${rest.estimate} of these are not explained (95% range ${rest.ci_low} to ${rest.ci_high}).`;
+      const rows = [...d.parts.filter((p) => p.factor !== "Not explained").sort((a, b) => b.points.estimate - a.points.estimate), d.parts.at(-1)];
+      pushChart($("parts"), rows.map((p) => ({ label: p.factor, values: { [p.factor === "Not explained" ? "national" : p.points.estimate > 0 ? "pwd" : "non"]: p.points } })), [{ key: "pwd", name: "Points" }, { key: "non", name: "Points" }, { key: "national", name: "Points" }],
+        { format: (v) => v.toFixed(1), values: true, ends: ["← Narrows the gap", "Widens the gap →"], label: `Parts of the gap in ${outcome} exclusion, in percentage points` });
     });
     if (changed === "outcome") return;
     load(["paths"], () => get("mediation", { weight }), (d) => {
@@ -421,6 +439,7 @@ function models() {
     });
     if (!changed) serviceGroups();
     if (!changed || changed === "outcome") disabilityModels(outcome);
+    if (!changed || changed === "outcome") cutoffs(outcome);
     if (!changed || changed === "outcome") load(["drivers"], () => get("importance", { outcome }), (d) => {
       const rows = d.factors.map((f) => ({ label: f.factor, values: { pwd: { estimate: f.mean_abs_shap_pwd }, non: { estimate: f.mean_abs_shap_all } } }));
       const top = Math.ceil(Math.max(...d.factors.flatMap((f) => [f.mean_abs_shap_all, f.mean_abs_shap_pwd])) * 5) / 5;
@@ -475,6 +494,74 @@ function serviceGroups() {
     const columns = Object.entries(GROUP_SERVICES).map(([key, short]) => ({ key, short, name: d.groups[0].services.find((s) => s.code === key).label }));
     cohortChart($("group-table"), d.groups.map((g) => ({ label: g.name, side: whole(g.share_percent), note: `${count(g.n)} people`, values: Object.fromEntries(g.services.map((s) => [s.code, { estimate: s.percent }])) })),
       columns, { format: whole, first: "Group", side: "Share", label: "Use of services in each group" });
+  });
+}
+
+/* Three ways to set the cut-off, and a slider that shows what any single cut-off would do. */
+const POLICY_KEYS = { single: "national", by_type: "pwd", single_lower: "non" };
+function cutoffs(outcome) {
+  load(["mitigation"], () => get("mitigation", { outcome }), (d) => {
+    const policy = Object.fromEntries(d.policies.map((p) => [p.code, p])), of = (code, group) => policy[code].groups.find((g) => g.group === group);
+    const all = "All persons with disabilities", [one, by] = ["single", "by_type"].map((code) => of(code, all)), same = policy.single.groups.every((g, i) => g.recall.estimate === policy.by_type.groups[i].recall.estimate);
+    const mostHelped = policy.single.groups.filter((g) => g.group !== all).reduce((a, b) => (of("by_type", b.group).recall.estimate - b.recall.estimate > of("by_type", a.group).recall.estimate - a.recall.estimate ? b : a));
+    $("mitigation-caption").textContent = `Share of ${EXCLUDED[outcome]} people found with three ways to set the cut-off`;
+    $("mitigation-text").textContent = same
+      ? "No repair is needed for people found. With one cut-off, the model already finds a larger share of excluded people in every type of disability than among people without disabilities. Its weakness is false alarms, and raising the cut-off to reduce them would mean finding fewer people."
+      : `A separate cut-off helps most for ${(SHORT_TYPES[mostHelped.group] || mostHelped.group).toLowerCase()} disability: people found rise from ${share(mostHelped.recall.estimate)} to ${share(of("by_type", mostHelped.group).recall.estimate)}. The cost is more false alarms, which rise from ${share(one.false_positive_rate.estimate)} to ${share(by.false_positive_rate.estimate)} among all persons with disabilities. One lower cut-off for everyone reaches a similar result, but flags ${share(of("single_lower", "All adults").flagged.estimate)} of all adults instead of ${share(of("by_type", "All adults").flagged.estimate)}.`;
+    columnChart($("mitigation"), policy.single.groups.filter((g) => g.group !== "All adults").map((g) => ({ label: SHORT_TYPES[g.group] || g.group, note: `${count(g.excluded)} excluded people`,
+      values: Object.fromEntries(d.policies.map((p) => [POLICY_KEYS[p.code], asPercent(of(p.code, g.group).recall)])) })), d.policies.map((p) => ({ key: POLICY_KEYS[p.code], name: p.label })),
+      { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, first: "Group", label: "People found with three ways to set the cut-off" });
+  });
+  load(["slider-found", "slider-alarms"], () => get("thresholds", { outcome }), (d) => {
+    const slider = $("cutoff"), own = d.cutoffs.reduce((a, c, i) => (Math.abs(c - d.model_cutoff) < Math.abs(d.cutoffs[a] - d.model_cutoff) ? i : a), 0);
+    const title = `The model’s own cut-off is about ${d.model_cutoff}%`;
+    $("slider-caption").textContent = `Model of ${outcome} exclusion. ${title}.`;
+    slider.max = d.cutoffs.length - 1;
+    slider.value = own;
+    const show = () => {
+      const i = Number(slider.value), text = `${d.cutoffs[i]}%`;
+      $("cutoff-value").textContent = text;
+      slider.setAttribute("aria-valuetext", text);
+      $("cutoff-reset").hidden = i === own;
+      for (const [id, key, name] of [["slider-found", "recall", "People found"], ["slider-alarms", "false_positive_rate", "False alarms"]]) {
+        rowChart($(id), d.groups.map((g) => ({ label: SHORT_TYPES[g.type] || g.type, note: `${count(g.excluded)} excluded people`, values: { [g.type === "No disability" ? "non" : "pwd"]: { estimate: g[key][i] * 100 } } })), BOTH,
+          { max: 100, format: whole, oneValue: true, legend: false, first: "Type", title: `${name} at a cut-off of ${text}`, label: `${name} at a cut-off of ${text}` });
+      }
+    };
+    slider.oninput = show;
+    $("cutoff-reset").onclick = () => { slider.value = own; show(); slider.focus(); };
+    show();
+  });
+}
+
+/* ---------- Actions and model card ---------- */
+
+function actions() {
+  const ids = ["devices", "design", "identity", "transfers", "audit", "survey"];
+  load(ids, () => Promise.all([get("indicators"), get("disability-types"), get("importance", { outcome: "financial" }), get("cash-transfers"), get("fairness", { outcome: "financial", model: "xgboost" }), get("summary")]),
+    ([services, types, drivers, transfers, fairness, summary]) => {
+      const rank = [...drivers.factors].sort((a, b) => b.permutation_pr_auc_drop - a.permutation_pr_auc_drop).findIndex((f) => f.factor === "ID card") + 1;
+      const figures = {
+        devices: [whole(services.indicators.find((i) => i.code === "d_smart").persons_with_disabilities.estimate), "of persons with disabilities own a smartphone"],
+        design: [whole(types.types.find((x) => x.type.startsWith("Cognitive")).financially_excluded_percent.estimate), "of people with cognitive or communication difficulties use no financial service"],
+        identity: [say(`No. ${rank}`, `Na. ${rank}`), "is where having an ID card ranks among the factors in the financial model"],
+        transfers: [whole(transfers.bank_use_percent_among_persons_with_disabilities.receives_transfer), "of persons with disabilities who receive a transfer use a bank"],
+        audit: [share(fairness.groups.find((g) => g.label === "Physical").recall.estimate), "of financially excluded people with physical disabilities are found by the model"],
+        survey: [count(summary.sample.persons_with_disabilities), "persons with disabilities were interviewed"],
+      };
+      for (const id of ids) $(id).replaceChildren(el("p", { class: "value" }, figures[id][0]), el("p", { class: "unit" }, figures[id][1]));
+    });
+}
+
+function card() {
+  const lists = ["made_for", "not_for", "data", "limits", "safeguards"];
+  load(["card-what", "card-table", ...lists], () => get("model-card"), (d) => {
+    $("card-what").replaceChildren(el("dt", {}, d.name), el("dd", {}, `${d.type}.`));
+    for (const id of lists) $(id).replaceChildren(...d[id].map((x) => el("li", {}, x)));
+    const [digital, financial] = d.performance;
+    const head = (...names) => names.map((n) => el("th", { scope: "col" }, n));
+    $("card-table").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...head("Group", "Digital: found", "Digital: false alarms", "Financial: found", "Financial: false alarms"))),
+      el("tbody", {}, ...digital.groups.map((g, i) => el("tr", {}, el("th", { scope: "row" }, g.group), ...[g.recall, g.false_positive_rate, financial.groups[i].recall, financial.groups[i].false_positive_rate].map((v) => el("td", {}, share(v))))))));
   });
 }
 
@@ -605,4 +692,4 @@ function showResult(data) {
   $("result").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
-({ overview, inclusion, factors, models, estimate })[document.body.dataset.page]();
+({ overview, inclusion, factors, models, estimate, actions, card })[document.body.dataset.page]();

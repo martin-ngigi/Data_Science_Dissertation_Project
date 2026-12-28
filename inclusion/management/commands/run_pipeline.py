@@ -31,6 +31,8 @@ class Command(BaseCommand):
             [["ml.py", "fin_excl"]],
             [["chart_data.py"], ["pwd_models.py"]],
             [["figures.py"], ["extra_figs.py"], ["more_figures.py"], ["train_models.py", str(settings.ARTIFACTS_DIR)]],
+            [["extensions.py", str(settings.ARTIFACTS_DIR)], ["dashboard_figs.py"]],
+            [["diagrams.py"], ["extension_figs.py"]],
         ]
         for stage in stages:
             running = []

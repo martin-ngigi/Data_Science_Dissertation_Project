@@ -6,6 +6,7 @@
    and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, copying, CSV, PNG, SVG and full screen. */
 
 import { expand, fade, finishAll, move, perform, pop, raise, trace, turn, whenSeen, widen } from "./motion.js";
+import { t } from "./reading.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const tooltip = document.getElementById("tooltip");
@@ -20,14 +21,14 @@ export function el(tag, props = {}, ...children) {
     else if (k in node) node[k] = v;
     else node.setAttribute(k, v);
   }
-  node.append(...children.filter((c) => c != null));
+  node.append(...children.filter((c) => c != null).map(t));
   return node;
 }
 
 function draw(parent, tag, attrs = {}, text) {
   const node = document.createElementNS(SVG, tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  if (text != null) node.textContent = text;
+  if (text != null) node.textContent = t(text);
   parent.append(node);
   return node;
 }
@@ -82,10 +83,10 @@ async function copyData(button, rows, series, o) {
     await navigator.clipboard.writeText(lines(rows, series, o).map((l) => l.join("\t")).join("\n"));
     done = "Copied";
   } catch {
-    done = "Could not copy";
+    done = t("Could not copy");
   }
   button.textContent = live.textContent = done;
-  setTimeout(() => { button.textContent = "Copy data"; }, 1600);
+  setTimeout(() => { button.textContent = t("Copy data"); }, 1600);
 }
 
 /* Copies the drawn chart with its current colours and adds the title, legend and source. Saved as SVG, or as a PNG at double size. */
@@ -137,7 +138,7 @@ function tools(host, svg, table, rows, series, o, open) {
   let shown = open;
   const toggle = button("Show data", () => { shown = !shown; expand(table, shown); show(shown); });
   table.hidden = !open;
-  const show = (on) => { toggle.textContent = on ? "Hide data" : "Show data"; toggle.setAttribute("aria-expanded", on); };
+  const show = (on) => { toggle.textContent = t(on ? "Hide data" : "Show data"); toggle.setAttribute("aria-expanded", on); };
   show(open);
   const copy = button("Copy data", () => copyData(copy, rows, series, o));
   const card = host.closest(".card");
@@ -157,7 +158,7 @@ document.addEventListener("fullscreenchange", () => {
   hideTip();
   document.querySelectorAll("button.full").forEach((b) => {
     const on = b.closest(".card") === inside;
-    b.textContent = on ? "Exit full screen" : "Full screen";
+    b.textContent = t(on ? "Exit full screen" : "Full screen");
     b.setAttribute("aria-pressed", on);
   });
 });
@@ -198,6 +199,7 @@ function mount(host, rows, series, o, render) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("tabindex", "0");
   svg.setAttribute("role", "img");
+  svg.setAttribute("lang", "en"); // the description below is in English on every page
   svg.setAttribute("aria-label", `${o.label}. Use the arrow keys to read values${o.onSelect ? ", Return to select" : ""}${o.simple ? "" : ", or show the data table"}.`);
   host.replaceChildren(...(o.legendItems ? [legend(o.legendItems)] : o.legend ? [legend(series)] : []), o.scroll ? el("div", { class: "scroll" }, svg) : svg,
     ...(o.simple ? [] : [tools(host, svg, table, rows, series, o, open), table]));
@@ -266,6 +268,7 @@ function grid(svg, ticks, y, right, text) {
 
 /* Text on up to two lines, broken at the space nearest to the middle when it does not fit. */
 function halves(text) {
+  text = t(text);
   const spaces = [...text.matchAll(/ /g)].map((m) => m.index);
   if (!spaces.length) return [text];
   const cut = spaces.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
@@ -508,19 +511,20 @@ export function scaleChart(host, rows, series, o) {
 /* Bars to the left (lower) and right (higher) of a middle line. */
 export function pushChart(host, rows, series, o) {
   mount(host, rows, series, { ...o, simple: true }, (svg, w, activate) => {
-    const h = 38, left = Math.min(150, w * 0.38), middle = (left + w) / 2, half = (w - left) / 2, max = Math.max(...rows.map((r) => Math.abs(Object.values(r.values)[0].estimate)));
+    const h = 38, left = Math.min(150, w * 0.38), end = o.values ? w - 52 : w, middle = (left + end) / 2, half = (end - left) / 2, max = Math.max(...rows.map((r) => Math.abs(Object.values(r.values)[0].estimate)));
     const targets = rows.map((r, i) => {
       const g = draw(svg, "g"), [key, v] = Object.entries(r.values)[0], width = Math.max(3, (Math.abs(v.estimate) / max) * half), y = i * h;
       draw(g, "text", { x: 0, y: y + 24, class: "strong" }, r.label);
-      draw(g, "rect", { class: "rail", x: left, y: y + 13, width: w - left, height: 12, rx: 6 });
+      draw(g, "rect", { class: "rail", x: left, y: y + 13, width: end - left, height: 12, rx: 6 });
+      if (o.values) draw(g, "text", { x: w, y: y + 24, class: "strong num", "text-anchor": "end" }, o.format(v.estimate));
       const x = v.estimate > 0 ? middle : middle - width;
       move(draw(draw(g, "g", { class: key }), "rect", { class: "bar", x, y: y + 13, width, height: 12, rx: Math.min(width, 12) / 2 }), { x: [`${middle}px`, `${x}px`], width: ["0px", `${width}px`] }, { delay: i * 60, duration: 900 });
       onPoint(draw(g, "rect", { x: 0, y, width: w, height: h, fill: "transparent" }), (e) => activate(i, e.clientX, e.clientY));
       return g;
     });
     draw(svg, "line", { class: "axis", x1: middle, x2: middle, y1: 4, y2: rows.length * h });
-    draw(svg, "text", { x: left, y: rows.length * h + 14 }, "← Lowers risk");
-    draw(svg, "text", { x: w, y: rows.length * h + 14, "text-anchor": "end" }, "Raises risk →");
+    draw(svg, "text", { x: left, y: rows.length * h + 14 }, (o.ends || ["← Lowers risk"])[0]);
+    draw(svg, "text", { x: end, y: rows.length * h + 14, "text-anchor": "end" }, (o.ends || ["", "Raises risk →"])[1]);
     size(svg, w, rows.length * h + 20);
     return targets;
   });

@@ -1,0 +1,3 @@
+# Needed only on a public server
+-r requirements.txt
+gunicorn

@@ -102,15 +102,35 @@ export function revealOnScroll(nodes) {
   }
 }
 
+/* Charts side by side line up at the bottom of their cards. While a table is open in one card, the charts beside it stay
+   where they are, so that the extra space appears below them. */
+const beside = (node) => [...(node.closest(".two")?.querySelectorAll(":scope > .card > .chart:last-child") ?? [])];
+const tableOpen = (charts) => charts.some((c) => c.querySelector('.tools [aria-expanded="true"]'));
+function hold(charts) {
+  if (tableOpen(charts)) return; // already held
+  const tops = charts.map((c) => getComputedStyle(c).marginTop);
+  charts.forEach((c, i) => c.style.setProperty("--held", tops[i]));
+}
+const release = (charts) => { if (!tableOpen(charts)) charts.forEach((c) => c.style.removeProperty("--held")); };
+let width = innerWidth;
+addEventListener("resize", () => { // the old positions no longer fit a new width
+  if (innerWidth === width) return;
+  width = innerWidth;
+  document.querySelectorAll(".two > .card > .chart:last-child").forEach((c) => { if (c.style.getPropertyValue("--held")) c.style.setProperty("--held", "0px"); });
+});
+
 /* Opens or closes a part of a card. */
 export function expand(node, open) {
+  const charts = beside(node);
+  if (open) hold(charts);
   node.getAnimations().forEach((a) => a.cancel());
   if (open) node.hidden = false;
   const height = `${node.scrollHeight}px`, frames = [{ height: "0px", opacity: 0, overflow: "hidden" }, { height, opacity: 1, overflow: "hidden" }];
   const a = animate(node, open ? frames : frames.reverse(), { duration: 450 });
   if (open) return;
-  if (a) a.onfinish = () => { node.hidden = true; };
-  else node.hidden = true;
+  const closed = () => { node.hidden = true; release(charts); };
+  if (a) a.onfinish = closed;
+  else setTimeout(closed); // after the button has changed
 }
 
 /* The white thumb of a segmented control slides to the chosen segment. */

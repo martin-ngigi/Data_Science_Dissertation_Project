@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from . import serializers as s
 from .permissions import HasPredictKey
 from .services import results
+from .services.model_card import model_card
 from .services.predictor import get_predictor
 
 
@@ -40,7 +41,7 @@ class IndexView(APIView):
     def get(self, request):
         names = ("health", "summary", "indicators", "disability-types", "breakdown", "counties", "county-measures", "map",
                  "distribution", "composition", "prevalence", "services-by-type", "cash-transfers", "factors", "mediation", "index-link", "models",
-                 "importance", "fairness", "disability-models", "service-groups", "charts", "options", "predict", "predict-batch", "docs")
+                 "importance", "fairness", "disability-models", "service-groups", "mitigation", "thresholds", "decomposition", "model-card", "charts", "options", "predict", "predict-batch", "docs")
         return Response({n: reverse(n, request=request) for n in names})
 
 
@@ -318,6 +319,61 @@ class ServiceGroupsView(ResultView):
 
     def fetch(self):
         return results.service_groups()
+
+
+@extend_schema(tags=["models"])
+class MitigationView(ResultView):
+    query_class = s.OutcomeQuery
+
+    @documented(s.OutcomeQuery, "Three ways to set the cut-off, by group (RQ5)",
+        description="Compares one cut-off for everyone with a separate cut-off for each type of disability and with one lower cut-off for "
+                    "everyone. Returns recall, precision, the false positive rate and the share of people flagged for each group.")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome):
+        return {"outcome": outcome, "model": "xgboost", "policies": results.mitigation(outcome)}
+
+
+@extend_schema(tags=["models"])
+class ThresholdsView(ResultView):
+    query_class = s.OutcomeQuery
+
+    @documented(s.OutcomeQuery, "Results at every cut-off, by type of disability (RQ5)",
+        description="Returns the share of excluded people found and the share of false alarms for each type of disability when people are "
+                    "flagged at different levels of estimated risk. Used by the slider on the Models page.")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome):
+        return {"outcome": outcome, "model": "xgboost", "unit": "percent of estimated risk", **results.thresholds(outcome)}
+
+
+@extend_schema(tags=["results"])
+class DecompositionView(ResultView):
+    query_class = s.FactorQuery
+
+    @documented(s.FactorQuery, "What the gap in exclusion is made of (RQ2)",
+        description="Splits the gap in exclusion between persons with disabilities and others into parts that go with age, education, "
+                    "wealth and other factors, and a part that is not explained. Uses an Oaxaca–Blinder decomposition. A negative part "
+                    "narrows the gap.")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self, outcome, weight):
+        return {"outcome": outcome, "weighting": weight, "unit": "percentage points", **results.decomposition(outcome, weight)}
+
+
+@extend_schema(tags=["models"])
+class ModelCardView(ResultView):
+    @documented(summary="Model card",
+        description="Describes the prediction models in one place: what they are for, what they must not be used for, the data behind them, "
+                    "how well they work for each type of disability, and their limits.")
+    def get(self, request):
+        return super().get(request)
+
+    def fetch(self):
+        return model_card()
 
 
 @extend_schema(tags=["charts"])

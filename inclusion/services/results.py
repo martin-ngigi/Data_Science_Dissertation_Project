@@ -280,5 +280,38 @@ def index_link():
             for k in data["pwd"]]
 
 
+POLICIES = {
+    "single": ("One cut-off", "The same cut-off for everyone, as used in this dashboard."),
+    "by_type": ("Cut-off by type", "A lower cut-off for each type of disability that the single cut-off serves worse. It is chosen on some people and tested on others."),
+    "single_lower": ("One lower cut-off", "The same cut-off for everyone, low enough to serve every type of disability."),
+}
+POLICY_GROUPS = {**TYPES, "PWD": "All persons with disabilities", "All": "All adults"}
+
+
+def mitigation(outcome):
+    """Three ways to set the cut-off of the XGBoost model, and what each does for every group."""
+    data = load("extensions")[OUTCOMES[outcome]]
+    counts = {**data["table"]["n"]}
+    counts["PWD"] = [sum(v[i] for t, v in data["table"]["n"].items() if t != "None") for i in (0, 1)]
+    counts["All"] = [sum(v[i] for v in data["table"]["n"].values()) for i in (0, 1)]
+    return [{"code": p, "label": label, "description": text,
+             "groups": [{"group": POLICY_GROUPS[g], "n": counts[g][0], "excluded": counts[g][1], "recall": estimate(v["recall"]), "precision": estimate(v["precision"]),
+                         "false_positive_rate": estimate(v["fpr"]), "flagged": estimate(v["flagged"])} for g, v in data["mitigation"]["policies"][p].items()]}
+            for p, (label, text) in POLICIES.items()]
+
+
+def thresholds(outcome):
+    data = load("extensions")[OUTCOMES[outcome]]["table"]
+    columns = ("recall", "precision", "false_positive_rate", "flagged")
+    return {"model_cutoff": round(100 * data["model_cutoff"]), "cutoffs": [round(100 * c) for c in data["cutoffs"]],
+            "groups": [{"type": TYPES[t], "n": data["n"][t][0], "excluded": data["n"][t][1], **{c: [row[i] for row in rows] for i, c in enumerate(columns)}} for t, rows in data["groups"].items()]}
+
+
+def decomposition(outcome, weight):
+    """The gap in exclusion between the groups, in percentage points, split into parts."""
+    parts = dict(load("extensions")["decomposition"][OUTCOMES[outcome]][WEIGHTS[weight]])
+    return {"gap": estimate(parts.pop("gap"), 100, 1), "parts": [{"factor": k, "points": estimate(v, 100, 1)} for k, v in parts.items()]}
+
+
 def charts():
     return sorted(p.stem for p in settings.RESULTS_DIR.glob("fig_*.png"))
