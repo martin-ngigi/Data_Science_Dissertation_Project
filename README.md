@@ -9,9 +9,13 @@ Needs Python 3.12 or later. Check with `python3 --version` first: the Python tha
 the install below stops with `No matching distribution found for django`. Install a newer one from
 [python.org](https://www.python.org/downloads/) or with `brew install python`.
 
+Clone the Repo (ONE TIME COMMAND):
 ```bash
 git clone https://github.com/martin-ngigi/Data_Science_Dissertation_Project.git
 cd Data_Science_Dissertation_Project
+```
+Run the project
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -48,6 +52,38 @@ python manage.py extract_data
 | Estimate `/estimate/` | Risk of each kind of exclusion, the four profiles, main influences and similar people for a set of answers | `options`, `predict` |
 | Actions `/actions/` | Six recommendations, each with its figure, who could act and a link to the evidence | `indicators`, `disability-types`, `importance`, `cash-transfers`, `fairness`, `summary` |
 | Model card `/model-card/` | What the models are for, what they must not be used for, results by type of disability, data and limits | `model-card` |
+
+### Screenshots
+
+**Overview:** the headline figures, with pie charts and people figures below.
+
+![Overview page: 61.5% of persons with disabilities are digitally excluded, 13.4% are financially excluded, and 5.1% of adults have a disability](docs/screenshots/overview.png)
+
+**Map of Kenya:** on the Overview page, shaded by county for all adults.
+
+![Map of Kenya on the Overview page, with the counties shaded](docs/screenshots/county-map.png)
+
+| Inclusion | Factors |
+|---|---|
+| ![Inclusion page: pie charts of the level of digital inclusion with and without disabilities](docs/screenshots/inclusion.png) | ![Factors page: the odds ratio falls from 2.99 to 1.28 as controls are added](docs/screenshots/factors.png) |
+
+| Models | Estimate |
+|---|---|
+| ![Models page: 82% of digitally excluded people are found and 69% of flags are correct](docs/screenshots/models.png) | ![Estimate page: the form filled in with an example, and the estimated risks](docs/screenshots/estimate.png) |
+
+| Actions | Model card |
+|---|---|
+| ![Actions page: recommendations, each with its figure and who could act](docs/screenshots/actions.png) | ![Model card page: what the models are for, what they must not be used for, and how well they work](docs/screenshots/model-card.png) |
+
+| Dark appearance | Kiswahili (draft) |
+|---|---|
+| ![Overview page in dark appearance](docs/screenshots/overview-dark.png) | ![Overview page in Kiswahili](docs/screenshots/overview-kiswahili.png) |
+
+**On a phone:** the sidebar becomes a tab bar.
+
+<img src="docs/screenshots/overview-phone.png" alt="Overview page on a phone, with a tab bar at the bottom" width="280">
+
+### How it is built
 
 The pages are Django templates in `dashboard/templates/`; `dashboard/static/dashboard/dashboard.js` fetches the results from the
 API and `charts.js` draws the charts and `motion.js` moves them, so there is no build step and no JavaScript package to install. The design follows
