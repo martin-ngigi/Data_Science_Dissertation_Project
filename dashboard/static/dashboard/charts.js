@@ -49,6 +49,7 @@ function people({ people: some, n }) {
 const counted = (rows) => rows.some((r) => Object.values(r.values).some((v) => v?.n != null));
 const WEIGHTED = "The last line in each cell is the number of people interviewed. Percentages are weighted to represent all adults in Kenya, so they can differ from a simple division.";
 
+/* options.meaning (texts and elements) explains the headline figure above the usual note. */
 function dataTable(rows, series, o) {
   if (o.oneValue) {
     rows = rows.map((r) => ({ label: r.label, values: { one: Object.values(r.values)[0] } }));
@@ -60,6 +61,7 @@ function dataTable(rows, series, o) {
   // word joiners keep a label such as 18–25 on one line
   const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, t(r.label).replaceAll("–", "\u2060–\u2060"), small(people(r))), ...series.map((s) => cell(r.values[s.key]))));
   return el("div", { class: "table-wrap", hidden: true }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)),
+    o.meaning ? el("p", { class: "table-note" }, ...o.meaning) : null,
     counted(rows) ? el("p", { class: "table-note" }, o.note || WEIGHTED) : null);
 }
 

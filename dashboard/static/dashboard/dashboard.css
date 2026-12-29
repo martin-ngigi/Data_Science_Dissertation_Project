@@ -209,7 +209,7 @@ th, td { padding: .5rem .75rem .5rem 0; text-align: right; border-top: 1px solid
 th small, td small { display: block; color: var(--label2); font-size: .8125rem; } tbody :is(th, td) { vertical-align: top; } .range { display: inline-block; white-space: pre; }
 .bleed :is(th, td) { padding-right: .375rem; } .bleed tr > :last-child { padding-right: 0; } .bleed :is(.range, small) { display: block; font-size: .71875rem; white-space: nowrap; }
 @media (min-width: 861px) and (max-width: 1270px) { .bleed :is(.range, small) { white-space: normal; } } /* three narrow cards side by side */
-.table-note { margin-top: .5rem; color: var(--label2); font-size: .8125rem; }
+.table-note { margin-top: .5rem; color: var(--label2); font-size: .8125rem; } .table-note strong { color: var(--label); font-weight: 700; }
 thead th { border: 0; color: var(--label2); } th:first-child { text-align: left; }
 .skeleton { height: 12rem; border-radius: 10px; background: var(--fill); animation: pulse 1.4s ease-in-out infinite alternate; }
 .stat .skeleton { height: 14rem; margin-top: .75rem; } .list .skeleton { border-radius: 0; }

@@ -185,16 +185,18 @@ function overview() {
     const ends = ["Age 18–25", "Over 55"], byAge = (b) => b.categories.map((c) => ({ label: `Age ${c.category.toLowerCase()}`, values: pair(c) }));
     const bare = (r) => ({ ...r, label: r.label.replace(/^Age (.)/, (_, c) => c.toUpperCase()) }); // the column is already headed Age
     for (const [outcome, rows, max] of [["digital", byAge(digital), 100], ["financial", byAge(financial), 45]]) {
-      const v = pair(d[`${outcome}ly_excluded_percent`]);
-      stat($(outcome), pct(v.pwd.estimate), "of persons with disabilities", (chart) => sparkChart(chart, rows, [{ key: "pwd", name: EXCLUDED[outcome] }], { max, format: pct, ends, first: "Age", label: `Persons with disabilities ${EXCLUDED[outcome]}, by age`,
+      const v = pair(d[`${outcome}ly_excluded_percent`]), gap = `+${(v.pwd.estimate - v.non.estimate).toFixed(1)}`, [p, n] = [pct(v.pwd.estimate), pct(v.non.estimate)];
+      const meaning = [el("strong", {}, say(`${gap} points`, `${gap} pointi`)), say(` is the difference between persons with disabilities (${p}) and people without disabilities (${n}).`, ` ni tofauti kati ya watu wenye ulemavu (${p}) na watu wasio na ulemavu (${n}).`)];
+      stat($(outcome), pct(v.pwd.estimate), "of persons with disabilities", (chart) => sparkChart(chart, rows, [{ key: "pwd", name: EXCLUDED[outcome] }], { max, format: pct, ends, meaning, first: "Age", label: `Persons with disabilities ${EXCLUDED[outcome]}, by age`,
         table: { rows: [{ label: "All ages", values: v }, ...rows.map(bare)], series: BOTH } }),
-        say(`+${(v.pwd.estimate - v.non.estimate).toFixed(1)} points`, `+${(v.pwd.estimate - v.non.estimate).toFixed(1)} pointi`));
+        say(`${gap} points`, `${gap} pointi`));
     }
     const everyone = parts.compositions.disability.groups[0].shares.pwd, all = everyone.estimate;
     const shares = ages.ages.map((a) => ({ label: `Age ${a.age.toLowerCase()}`, note: `${count(a.n)} people`, values: { non: a } }));
-    stat($("share"), pct(all), "of all adults in Kenya", (chart) => sparkChart(chart, shares, [{ key: "non", name: "have a disability" }], { max: 20, format: pct, ends, first: "Age", label: "Share of adults with a disability, by age",
+    const oneIn = Math.round(100 / all), meaning = [el("strong", {}, say(`1 in ${oneIn}`, `1 kati ya ${oneIn}`)), say(` is another way to say ${pct(all)}: about one adult in every ${oneIn} has a disability.`, ` ni njia nyingine ya kusema ${pct(all)}: takriban mtu mzima mmoja kati ya ${oneIn} ana ulemavu.`)];
+    stat($("share"), pct(all), "of all adults in Kenya", (chart) => sparkChart(chart, shares, [{ key: "non", name: "have a disability" }], { max: 20, format: pct, ends, meaning, first: "Age", label: "Share of adults with a disability, by age",
       table: { rows: [{ label: "All ages", values: { non: everyone } }, ...shares.map(bare)], series: [{ key: "non", name: "Adults with a disability" }] } }),
-      say(`1 in ${Math.round(100 / all)}`, `1 kati ya ${Math.round(100 / all)}`));
+      say(`1 in ${oneIn}`, `1 kati ya ${oneIn}`));
     $("people").classList.add("people-chart");
     pictogram($("people"), ["digital", "financial"].flatMap((outcome) => {
       const v = pair(d[`${outcome}ly_excluded_percent`]), name = EXCLUDED[outcome][0].toUpperCase() + EXCLUDED[outcome].slice(1);
