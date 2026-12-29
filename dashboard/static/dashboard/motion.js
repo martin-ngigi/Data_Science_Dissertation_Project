@@ -104,7 +104,8 @@ export function revealOnScroll(nodes) {
 
 /* Charts side by side line up at the bottom of their cards. While a table is open in one card, the charts beside it stay
    where they are, so that the extra space appears below them. */
-const beside = (node) => [...(node.closest(".two")?.querySelectorAll(":scope > .card > .chart:last-child") ?? [])];
+const HELD = ":is(.two > .card > .chart:last-child, .grid > .kpi > .stat)";
+const beside = (node) => [...(node.closest(".grid")?.querySelectorAll(HELD) ?? [])];
 const tableOpen = (charts) => charts.some((c) => c.querySelector('.tools [aria-expanded="true"]'));
 function hold(charts) {
   if (tableOpen(charts)) return; // already held
@@ -116,7 +117,7 @@ let width = innerWidth;
 addEventListener("resize", () => { // the old positions no longer fit a new width
   if (innerWidth === width) return;
   width = innerWidth;
-  document.querySelectorAll(".two > .card > .chart:last-child").forEach((c) => { if (c.style.getPropertyValue("--held")) c.style.setProperty("--held", "0px"); });
+  document.querySelectorAll(HELD).forEach((c) => { if (c.style.getPropertyValue("--held")) c.style.setProperty("--held", "0px"); });
 });
 
 /* Opens or closes a part of a card. */

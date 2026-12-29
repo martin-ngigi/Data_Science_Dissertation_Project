@@ -58,15 +58,27 @@ def estimate(values, scale=1, digits=3):
     return dict(zip(("estimate", "ci_low", "ci_high"), (round(v * scale, digits) for v in values[:3])))
 
 
+def people(share, n):
+    """How many of the n people interviewed an unweighted share stands for."""
+    return {"people": round(share * n), "n": n}
+
+
+def level(code, group, weight):
+    """Share of one group in percent, with the number of people interviewed behind it."""
+    s = stats()
+    n = s["n"]["pwd"] if group == "pwd" else s["n"]["all"] - s["n"]["pwd"]
+    return {**estimate(s["levels"][code][weight][group], 100, 1), **people(s["levels"][code]["w_unw"][group][0], n)}
+
+
 def summary():
     s = stats()
     w = WEIGHTS["trimmed"]
     return {
         "survey": "2024 FinAccess Household Survey, adults aged 18 and over",
         "sample": {"adults": s["n"]["all"], "persons_with_disabilities": s["n"]["pwd"], "enumeration_areas": s["n"]["psu"]},
-        "digitally_excluded_percent": {k: estimate(s["levels"]["dig_excl"][w][g], 100, 1)
+        "digitally_excluded_percent": {k: level("dig_excl", g, w)
                                        for k, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))},
-        "financially_excluded_percent": {k: estimate(s["levels"]["fin_excl"][w][g], 100, 1)
+        "financially_excluded_percent": {k: level("fin_excl", g, w)
                                          for k, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))},
         "adjusted_odds_ratios": {k: estimate(s["logit"][o][w]["pwd"]) for k, o in OUTCOMES.items()},
         "weighting": "trimmed",
@@ -74,18 +86,19 @@ def summary():
 
 
 def indicators(group, weight):
-    s, w = stats()["levels"], WEIGHTS[weight]
+    w = WEIGHTS[weight]
     groups = [group] if group else list(INDICATORS)
     return [{"code": c, "label": label, "group": g,
-             "persons_with_disabilities": estimate(s[c][w]["pwd"], 100, 1),
-             "without_disabilities": estimate(s[c][w]["non"], 100, 1)}
+             "persons_with_disabilities": level(c, "pwd", w),
+             "without_disabilities": level(c, "non", w)}
             for g in groups for c, label in INDICATORS[g].items()]
 
 
 def disability_types(weight):
     w = WEIGHTS[weight]
-    return [{"type": TYPES[t], "n": v["n"], "digitally_excluded_percent": estimate(v["dig_excl"][w], 100, 1),
-             "financially_excluded_percent": estimate(v["fin_excl"][w], 100, 1),
+    share = lambda v, o: {**estimate(v[o][w], 100, 1), **people(v[o]["w_unw"][0], v["n"])}
+    return [{"type": TYPES[t], "n": v["n"], "digitally_excluded_percent": share(v, "dig_excl"),
+             "financially_excluded_percent": share(v, "fin_excl"),
              "digital_index": estimate(v["dii"][w]), "financial_index": estimate(v["fii"][w])}
             for t, v in stats()["bytype"].items()]
 
@@ -110,10 +123,18 @@ def mediation(weight):
 def model_performance(outcome):
     r = ml(outcome)
     curve = load("chart_data")["pr_curve"]
+    excluded = round(r["prev"] * r["n_test"])
+
+    def tested(precision, recall):
+        """People in the test set who are excluded, who are flagged, and who are both."""
+        found = round(recall * excluded)
+        return {"excluded": excluded, "flagged": round(found / precision), "found": found}
+
     return {"outcome": outcome, "n_train": r["n_train"], "n_test": r["n_test"], "prevalence": round(r["prev"], 4),
             "models": {name: {"pr_auc": estimate(r["models"][m]["ap"]), "roc_auc": estimate(r["models"][m]["auc"]),
                               "precision": round(r["models"][m]["prf"][0], 3), "recall": round(r["models"][m]["prf"][1], 3),
                               "f1": round(r["models"][m]["prf"][2], 3), "brier": round(r["models"][m]["brier_cal"], 4),
+                              "people": tested(*r["models"][m]["prf"][:2]),
                               "curve": [{"recall": a, "precision": b} for a, b in zip(curve["recall"], curve[OUTCOMES[outcome]][m])]}
                        for name, m in MODELS.items()}}
 
@@ -146,7 +167,7 @@ def disability_models(outcome):
             "joint_model": {"accuracy": round(j["models"]["joint_raked"]["accuracy"], 4), "accuracy_of_group_average": round(j["models"]["group_average"]["accuracy"], 4),
                             "log_loss": {k: round(v["log_loss"], 3) for k, v in j["models"].items()},
                             "profiles": [{"code": p, "label": label, "n": j["n"][p], "observed_percent": round(100 * j["observed"][p], 2),
-                                          "predicted_percent": round(100 * j["predicted"][p], 2), "roc_auc": round(j["auc"][p], 2)} for p, label in PROFILES.items()]}}
+                                          "predicted_percent": round(100 * j["predicted"][p], 2), "predicted_people": round(j["predicted"][p] * a["n"]), "roc_auc": round(j["auc"][p], 2)} for p, label in PROFILES.items()]}}
 
 
 def service_groups():
@@ -170,8 +191,9 @@ def importance(outcome):
 
 def fairness(outcome, model):
     r = ml(outcome)["fair"][MODELS[model]]
-    return [{"group": g, **dict(zip(("family", "label", "pwd_only"), group_label(g))), "n": v["n"], "excluded": v["pos"], "recall": estimate(v["recall"]), "precision": estimate(v["precision"]),
-             "false_positive_rate": estimate(v["fpr"]), "small_group": v["pos"] < 30} for g, v in r.items()]
+    return [{"group": g, **dict(zip(("family", "label", "pwd_only"), group_label(g))), "n": v["n"], "excluded": v["pos"],
+             "recall": {**estimate(v["recall"]), **people(v["recall"][0], v["pos"])}, "precision": estimate(v["precision"]),
+             "false_positive_rate": {**estimate(v["fpr"]), **people(v["fpr"][0], v["n"] - v["pos"])}, "small_group": v["pos"] < 30} for g, v in r.items()]
 
 
 def group_label(code):
@@ -190,21 +212,23 @@ def group_label(code):
 def breakdown(outcome, by):
     key, labels = BREAKDOWNS[by]
     data = load("chart_data")[key][OUTCOMES[outcome]]
-    return [{"category": label, **{name: {**percent(data[g][k]), "n": data[g][k][3]}
+    return [{"category": label, **{name: percent(data[g][k])
                                    for name, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))}}
             for k, label in labels.items()]
 
 
 def percent(values):
-    """Estimate in percent. Normal-approximation limits are kept within 0 to 100; a share of exactly 0 has no usable interval."""
+    """Estimate in percent, and the people interviewed: how many in the group (n) and how many of them it counts (people).
+    Normal-approximation limits are kept within 0 to 100; a share of exactly 0 has no usable interval."""
+    counts = {"people": values[4], "n": values[3]}
     if values[0] == 0:
-        return {"estimate": 0.0}
-    return {k: min(100.0, max(0.0, v)) for k, v in estimate(values, 100, 1).items()}
+        return {"estimate": 0.0, **counts}
+    return {**{k: min(100.0, max(0.0, v)) for k, v in estimate(values, 100, 1).items()}, **counts}
 
 
 def counties(outcome):
     data, code, names = load("chart_data"), OUTCOMES[outcome], county_names()
-    rows = [{"code": int(c), "county": names[c], "n": v[code][3], **percent(v[code])} for c, v in data["county"].items()]
+    rows = [{"code": int(c), "county": names[c], **percent(v[code])} for c, v in data["county"].items()]
     return {"national": percent(data["national"][code]), "counties": sorted(rows, key=lambda x: -x["estimate"])}
 
 
@@ -224,9 +248,11 @@ def county_map():
 
 
 def distribution(outcome):
-    data = load("chart_data")["distribution"]["dii" if outcome == "digital" else "fii"]
-    return [{"score": i, "persons_with_disabilities": {"estimate": round(p * 100, 1)}, "without_disabilities": {"estimate": round(n * 100, 1)}}
-            for i, (p, n) in enumerate(zip(data["pwd"], data["non"]))]
+    index = "dii" if outcome == "digital" else "fii"
+    shares, counts = load("chart_data")["distribution"][index], load("chart_data")["distribution_people"][index]
+    return [{"score": i, **{name: {"estimate": round(shares[g][i] * 100, 1), "people": counts[g][i], "n": sum(counts[g])}
+                            for name, g in (("persons_with_disabilities", "pwd"), ("without_disabilities", "non"))}}
+            for i in range(len(shares["pwd"]))]
 
 
 COMPOSITIONS = {
@@ -251,7 +277,7 @@ def compositions():
 
 
 def prevalence():
-    return [{"age": AGE_LABELS[a], "n": v[3], **percent(v)} for a, v in load("chart_data")["prevalence_by_age"].items()]
+    return [{"age": AGE_LABELS[a], **percent(v)} for a, v in load("chart_data")["prevalence_by_age"].items()]
 
 
 def services_by_type():
@@ -264,7 +290,13 @@ def cash_transfers(weight):
     t = load("transfers")[WEIGHTS[weight]]
     share = {k: round(t[c] * 100, 1) for k, c in (("persons_with_disabilities", "ct_pwd"), ("without_disabilities", "ct_non"))}
     bank = {k: round(t[c] * 100, 1) for k, c in (("no_transfer", "bank_ct0_pwd"), ("receives_transfer", "bank_ct1_pwd"))}
-    return {"weighting": weight, "receives_transfer_percent": share, "bank_use_percent_among_persons_with_disabilities": bank}
+    counts, u, n = load("transfers"), load("transfers")["w_unw"], stats()["n"]
+    receives, pwd = counts["n_ct_pwd"], n["pwd"]
+    return {"weighting": weight, "receives_transfer_percent": share, "bank_use_percent_among_persons_with_disabilities": bank,
+            "people": {"receives_transfer": {"persons_with_disabilities": {"people": receives, "n": pwd},
+                                             "without_disabilities": {"people": counts["n_ct"] - receives, "n": n["all"] - pwd}},
+                       "bank_use_among_persons_with_disabilities": {"no_transfer": people(u["bank_ct0_pwd"], pwd - receives),
+                                                                    "receives_transfer": people(u["bank_ct1_pwd"], receives)}}}
 
 
 @lru_cache
@@ -295,7 +327,7 @@ def mitigation(outcome):
     counts["PWD"] = [sum(v[i] for t, v in data["table"]["n"].items() if t != "None") for i in (0, 1)]
     counts["All"] = [sum(v[i] for v in data["table"]["n"].values()) for i in (0, 1)]
     return [{"code": p, "label": label, "description": text,
-             "groups": [{"group": POLICY_GROUPS[g], "n": counts[g][0], "excluded": counts[g][1], "recall": estimate(v["recall"]), "precision": estimate(v["precision"]),
+             "groups": [{"group": POLICY_GROUPS[g], "n": counts[g][0], "excluded": counts[g][1], "recall": {**estimate(v["recall"]), **people(v["recall"][0], counts[g][1])}, "precision": estimate(v["precision"]),
                          "false_positive_rate": estimate(v["fpr"]), "flagged": estimate(v["flagged"])} for g, v in data["mitigation"]["policies"][p].items()]}
             for p, (label, text) in POLICIES.items()]
 
@@ -304,7 +336,8 @@ def thresholds(outcome):
     data = load("extensions")[OUTCOMES[outcome]]["table"]
     columns = ("recall", "precision", "false_positive_rate", "flagged")
     return {"model_cutoff": round(100 * data["model_cutoff"]), "cutoffs": [round(100 * c) for c in data["cutoffs"]],
-            "groups": [{"type": TYPES[t], "n": data["n"][t][0], "excluded": data["n"][t][1], **{c: [row[i] for row in rows] for i, c in enumerate(columns)}} for t, rows in data["groups"].items()]}
+            "groups": [{"type": TYPES[t], "n": data["n"][t][0], "excluded": data["n"][t][1], **{c: [row[i] for row in rows] for i, c in enumerate(columns)},
+                        "found": [p[0] for p in data["people"][t]], "false_alarms": [p[1] for p in data["people"][t]]} for t, rows in data["groups"].items()]}
 
 
 def decomposition(outcome, weight):

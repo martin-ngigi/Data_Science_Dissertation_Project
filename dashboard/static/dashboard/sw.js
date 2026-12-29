@@ -5,6 +5,9 @@ export default {
   "Inclusion in Kenya": "Ujumuishi Kenya", "Overview": "Muhtasari", "Inclusion": "Ujumuishi", "Factors": "Sababu", "Models": "Mifano", "Estimate": "Makadirio", "Actions": "Hatua", "Model card": "Kadi ya mfano",
   "API documentation": "Maelezo ya API", "Skip to content": "Nenda kwenye maudhui", "Light": "Mwanga", "Dark": "Giza", "Easy read": "Usomaji rahisi", "Listen": "Sikiliza", "Stop": "Simamisha",
   "Show data": "Onyesha data", "Hide data": "Ficha data", "Copy data": "Nakili data", "Copied": "Imenakiliwa", "Could not copy": "Imeshindwa kunakili", "Save CSV": "Hifadhi CSV", "Save PNG": "Hifadhi PNG", "Save SVG": "Hifadhi SVG", "Full screen": "Skrini nzima", "Exit full screen": "Funga skrini nzima",
+  "The last line in each cell is the number of people interviewed. Percentages are weighted to represent all adults in Kenya, so they can differ from a simple division.": "Mstari wa mwisho katika kila kisanduku ni idadi ya watu waliohojiwa. Asilimia zimepimwa uzito ili kuwakilisha watu wazima wote nchini Kenya, hivyo zinaweza kutofautiana na mgawanyo wa kawaida.",
+  "The last line in each cell is the number of people in the survey that the model was tested on. These results are not weighted.": "Mstari wa mwisho katika kila kisanduku ni idadi ya watu katika utafiti ambao mfano ulijaribiwa kwao. Matokeo haya hayajapimwa uzito.",
+  "All ages": "Umri wote", "Age 26–35": "Miaka 26–35", "Age 36–45": "Miaka 36–45", "Age 46–55": "Miaka 46–55", "Age over 55": "Zaidi ya miaka 55",
   "Try again": "Jaribu tena", "These results could not be loaded.": "Matokeo haya hayakuweza kupakiwa.",
   "2024 FinAccess Household Survey, adults aged 18 and over. Results show associations, not causes. Ranges are 95% confidence intervals.": "Utafiti wa Kaya wa FinAccess 2024, watu wazima wa miaka 18 na zaidi. Matokeo yanaonyesha uhusiano, si sababu.",
   // groups and measures

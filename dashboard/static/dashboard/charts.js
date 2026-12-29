@@ -6,7 +6,7 @@
    and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, copying, CSV, PNG, SVG and full screen. */
 
 import { expand, fade, finishAll, move, perform, pop, raise, trace, turn, whenSeen, widen } from "./motion.js";
-import { t } from "./reading.js";
+import { language, t } from "./reading.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const tooltip = document.getElementById("tooltip");
@@ -39,15 +39,28 @@ function legend(series) {
   return el("ul", { class: "legend" }, ...series.map((s) => el("li", { class: s.key }, s.name)));
 }
 
+/* The people interviewed behind a value: how many of the group it counts, or only the size of the group when it is an average. */
+const number = (v) => v.toLocaleString("en-GB");
+function people({ people: some, n }) {
+  if (n == null) return "";
+  if (some == null) return language === "sw" ? `watu ${number(n)}` : `${number(n)} people`;
+  return `${number(some)} ${language === "sw" ? "kati ya" : "of"} ${number(n)}`;
+}
+const counted = (rows) => rows.some((r) => Object.values(r.values).some((v) => v?.n != null));
+const WEIGHTED = "The last line in each cell is the number of people interviewed. Percentages are weighted to represent all adults in Kenya, so they can differ from a simple division.";
+
 function dataTable(rows, series, o) {
   if (o.oneValue) {
     rows = rows.map((r) => ({ label: r.label, values: { one: Object.values(r.values)[0] } }));
     series = [{ key: "one", name: "Value" }];
   }
   const head = el("tr", {}, el("th", { scope: "col" }, o.first || "Group"), ...series.map((s) => el("th", { scope: "col" }, s.name)));
-  const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, r.label),
-    ...series.map((s) => el("td", {}, r.values[s.key] ? o.format(r.values[s.key].estimate) + range(r.values[s.key], o.format) : "–"))));
-  return el("div", { class: "table-wrap", hidden: true }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)));
+  const small = (text) => (text ? el("small", {}, text) : null);
+  const cell = (v) => el("td", {}, ...(v ? [o.format(v.estimate), v.ci_low == null ? null : el("span", { class: "range" }, range(v, o.format)), small(people(v))] : ["–"]));
+  // word joiners keep a label such as 18–25 on one line
+  const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, t(r.label).replaceAll("–", "\u2060–\u2060"), small(people(r))), ...series.map((s) => cell(r.values[s.key]))));
+  return el("div", { class: "table-wrap", hidden: true }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)),
+    counted(rows) ? el("p", { class: "table-note" }, o.note || WEIGHTED) : null);
 }
 
 /* ---------- Data table, CSV and image under each chart ---------- */
@@ -62,10 +75,10 @@ function save(name, url) {
 }
 
 function lines(rows, series, o) {
-  const out = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high"]];
+  const some = counted(rows), out = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high", ...(some ? ["People", "Out of"] : [])]];
   for (const r of rows) for (const s of series) {
     const v = r.values[s.key];
-    if (v) out.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? ""]);
+    if (v) out.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? "", ...(some ? [v.people ?? "", v.n ?? ""] : [])]);
   }
   return out;
 }
@@ -191,18 +204,19 @@ function showTip(row, series, o, x, y, announce) {
 
 function hideTip() { tooltip.hidden = true; }
 
-/* Draws now and again whenever the width changes; keeps the data table open state and focus. */
+/* Draws now and again whenever the width changes; keeps the data table open state and focus.
+   options.table {rows, series} replaces the drawn values in the data table and the files, when a chart shows only part of them. */
 function mount(host, rows, series, o, render) {
   observers.get(host)?.disconnect();
   const open = host.querySelector(".table-wrap")?.hidden === false;
-  const table = dataTable(rows, series, o);
+  const data = o.table || { rows, series }, table = dataTable(data.rows, data.series, o);
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("tabindex", "0");
   svg.setAttribute("role", "img");
   svg.setAttribute("lang", "en"); // the description below is in English on every page
   svg.setAttribute("aria-label", `${o.label}. Use the arrow keys to read values${o.onSelect ? ", Return to select" : ""}${o.simple ? "" : ", or show the data table"}.`);
   host.replaceChildren(...(o.legendItems ? [legend(o.legendItems)] : o.legend ? [legend(series)] : []), o.scroll ? el("div", { class: "scroll" }, svg) : svg,
-    ...(o.simple ? [] : [tools(host, svg, table, rows, series, o, open), table]));
+    ...(o.simple ? [] : [tools(host, svg, table, data.rows, data.series, o, open), table]));
   host.classList.remove("loading");
 
   let active = -1, targets = [], width = 0, played = false;
@@ -394,7 +408,7 @@ export function lineChart(host, rows, series, o) {
 /* Small line and area without axes, drawn to the edges of its card. options: max, format, ends (text below the first and last point), ref */
 export function sparkChart(host, rows, series, o) {
   host.classList.add("bleed");
-  mount(host, rows, series, { ...o, simple: true }, (svg, w, activate) => {
+  mount(host, rows, series, o, (svg, w, activate) => {
     const height = 124, bottom = 96, x = (i) => (i * w) / (rows.length - 1), y = (v) => bottom - (v / o.max) * (bottom - 8);
     const key = o.draws || series[0].key, area = gradients(svg, [key], "area"), points = rows.map((r, i) => [x(i), y(r.values[series[0].key].estimate)]);
     const g = draw(svg, "g", { class: key });

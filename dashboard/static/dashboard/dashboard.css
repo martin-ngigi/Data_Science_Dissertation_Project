@@ -101,12 +101,12 @@ main > .card + .card, .grid + .card, .card + .grid, .grid + .grid { margin-top: 
 .stat .unit { color: var(--label2); font-size: .9375rem; }
 .stat .chart { margin-top: .75rem; }
 .value .change { margin-left: .625rem; font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--label2); white-space: nowrap; } .value .worse { color: var(--change); }
-.kpi { display: flex; flex-direction: column; overflow: hidden; } .kpi .description { order: 2; } .kpi .stat { order: 3; margin-top: auto; } .kpi h2 { order: 1; }
+.kpi { display: flex; flex-direction: column; overflow: hidden; } .kpi .description { order: 2; } .kpi .stat { order: 3; margin-top: var(--held, auto); } .kpi h2 { order: 1; }
 .three > .card { overflow: hidden; }
 /* Chart cards under the summary tiles: the chart comes first and its explanation follows as a footnote */
 .tile-note + .grid { margin-top: 1.25rem; }
 .glance > .card { display: flex; flex-direction: column; } .glance .chart { order: 1; } .glance .listen { order: 3; } .glance .description { order: 2; margin-top: .875rem; font-size: .8125rem; }
-.stat .chart.bleed { margin: .75rem -1.5rem -1.5rem; } .chart.bleed svg { overflow: hidden; }
+.stat .chart.bleed { margin: .75rem -1.5rem -1.5rem; } .chart.bleed svg { overflow: hidden; } .bleed > :is(.tools, .table-wrap) { margin-inline: 1.5rem; } .bleed > :last-child { margin-bottom: 1.25rem; } .bleed > .tools:has(+ [hidden]) { margin-bottom: 1.25rem; }
 .two > .card { display: flex; flex-direction: column; } .two > .card > .chart:last-child { margin-top: var(--held, auto); padding-top: .75rem; }
 .people-chart { max-width: 24rem; } .people { fill: var(--fill); }
 .map-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2rem; }
@@ -206,6 +206,10 @@ input[type="search"] { min-height: 2.25rem; width: 14rem; max-width: 100%; paddi
 .table-wrap { overflow-x: auto; margin-top: .25rem; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: .5rem .75rem .5rem 0; text-align: right; border-top: 1px solid var(--separator); font-weight: 400; vertical-align: bottom; }
+th small, td small { display: block; color: var(--label2); font-size: .8125rem; } tbody :is(th, td) { vertical-align: top; } .range { display: inline-block; white-space: pre; }
+.bleed :is(th, td) { padding-right: .375rem; } .bleed tr > :last-child { padding-right: 0; } .bleed :is(.range, small) { display: block; font-size: .71875rem; white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1270px) { .bleed :is(.range, small) { white-space: normal; } } /* three narrow cards side by side */
+.table-note { margin-top: .5rem; color: var(--label2); font-size: .8125rem; }
 thead th { border: 0; color: var(--label2); } th:first-child { text-align: left; }
 .skeleton { height: 12rem; border-radius: 10px; background: var(--fill); animation: pulse 1.4s ease-in-out infinite alternate; }
 .stat .skeleton { height: 14rem; margin-top: .75rem; } .list .skeleton { border-radius: 0; }
@@ -263,7 +267,7 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
   .two, .three, .estimate { grid-template-columns: minmax(0, 1fr); }
   .action { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .action .stat { border: 0; padding: 0; }
   .estimate { gap: 0; } #result { position: static; }
-  .card { padding: 1.125rem; } .stat .chart.bleed { margin: .75rem -1.125rem -1.125rem; }
+  .card { padding: 1.125rem; } .stat .chart.bleed { margin: .75rem -1.125rem -1.125rem; } .bleed > :is(.tools, .table-wrap) { margin-inline: 1.125rem; }
   .toolbar { width: auto; position: static; }
   html { scroll-padding-top: 6.5rem; }
   /* the controls fill the first row of the bar, and the title gets a row of its own below them */

@@ -106,7 +106,7 @@ class DashboardApiTests(SimpleTestCase):
 
     def test_zero_share_has_no_interval(self):
         trans_nzoia = next(c for c in self.get("county-measures/")["counties"] if c["code"] == 26)
-        self.assertEqual(trans_nzoia["values"]["pwd"], {"estimate": 0.0})
+        self.assertEqual(trans_nzoia["values"]["pwd"], {"estimate": 0.0, "people": 0, "n": trans_nzoia["n"]})
 
     def test_distribution_adds_up_to_100(self):
         for outcome, scores in (("digital", 8), ("financial", 7)):
@@ -132,6 +132,36 @@ class DashboardApiTests(SimpleTestCase):
             level, access = (next(g for g in parts[k]["groups"] if g["code"] == code)["shares"] for k in ("digital_level", "access"))
             self.assertEqual(level["low"]["estimate"], summary["digitally_excluded_percent"][name]["estimate"])
             self.assertEqual(access["none"]["estimate"], summary["financially_excluded_percent"][name]["estimate"])
+
+    def test_numbers_of_people_agree_across_the_api(self):
+        summary, sample = self.get("summary/"), {"persons_with_disabilities": 1209, "without_disabilities": 18497}
+        for outcome in ("digital", "financial"):
+            for name, n in sample.items():
+                headline = summary[f"{outcome}ly_excluded_percent"][name]
+                self.assertEqual(headline["n"], n)
+                ages = [c[name] for c in self.get(f"breakdown/?outcome={outcome}&by=age")["categories"]]
+                self.assertEqual((sum(a["people"] for a in ages), sum(a["n"] for a in ages)), (headline["people"], n))
+                scores = [s[name] for s in self.get(f"distribution/?outcome={outcome}")["scores"]]
+                self.assertEqual(sum(s["people"] for s in scores), n)
+            types = self.get("disability-types/")["types"]
+            self.assertEqual(sum(t[f"{outcome}ly_excluded_percent"]["people"] for t in types if t["type"] != "No disability"),
+                             summary[f"{outcome}ly_excluded_percent"]["persons_with_disabilities"]["people"])
+            counties = self.get(f"counties/?outcome={outcome}")
+            self.assertEqual(sum(c["people"] for c in counties["counties"]), counties["national"]["people"])
+        for composition in self.get("composition/")["compositions"].values():
+            for group in composition["groups"]:
+                self.assertEqual(sum(v["people"] for v in group["shares"].values()), group["n"])
+
+    def test_numbers_of_people_in_the_model_results(self):
+        for outcome in ("digital", "financial"):
+            for model in self.get(f"models/?outcome={outcome}")["models"].values():
+                people = model["people"]
+                self.assertAlmostEqual(people["found"] / people["excluded"], model["recall"], delta=6e-4)
+                self.assertAlmostEqual(people["found"] / people["flagged"], model["precision"], delta=6e-4)
+            for group in self.get(f"thresholds/?outcome={outcome}")["groups"]:
+                for i, found in enumerate(group["found"]):
+                    self.assertAlmostEqual(found / group["excluded"], group["recall"][i], delta=1e-4)
+                    self.assertAlmostEqual(group["false_alarms"][i] / (group["n"] - group["excluded"]), group["false_positive_rate"][i], delta=1e-4)
 
     def test_disability_models(self):
         data = self.get("disability-models/?outcome=financial")
