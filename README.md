@@ -93,6 +93,7 @@ the device setting and remembers the reader's choice in the browser. Each chart 
 lines for ordered groups such as age, columns and bars for comparing amounts, ranked lists, a map and a scatter plot for counties, a shaded
 table for many values at once, a waterfall for parts of a total and a segmented scale for one estimate. Every chart can be read with the arrow keys or as a table, and
 most can be saved as data (CSV) or as an image (PNG). “Show data” lists the percentages with the number of people interviewed behind each one.
+The search field in the top bar (⌘K or Ctrl K) finds pages, charts, services and counties. Its list is built from the pages, and nothing typed is sent to the server.
 
 The header also has an **Easy read** switch (larger text, short sentences and a Listen button on each card that has a short explanation) and a **Kiswahili** version of
 the Overview, Inclusion and Actions pages. The Kiswahili is a draft in `dashboard/static/dashboard/sw.js` and should be checked by a fluent speaker.

@@ -3,9 +3,11 @@ import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
 import { connectReading, language, t } from "./reading.js";
 import { connectTitle } from "./title.js";
+import { connectFinder } from "./finder.js";
 
 connectReading();
 connectTitle();
+connectFinder();
 
 document.querySelectorAll(".segmented").forEach(slidingThumb);
 revealOnScroll(document.querySelectorAll("main .card, main .list, h2.section, .section-row, .section-text, .tile-note"));

@@ -1,4 +1,10 @@
-from django.views.generic import TemplateView
+from functools import lru_cache
+
+from django.conf import settings
+from django.http import JsonResponse
+from django.views.generic import TemplateView, View
+
+from .search import search_index
 
 # (url name, path, title). The pages hold only layout; dashboard.js fills them from the API.
 PAGES = [
@@ -35,6 +41,22 @@ ACTIONS = [
 ]
 
 
+def page_context(page, title):
+    return {"page": page, "title": title, "pages": PAGES, "actions": ACTIONS if page == "actions" else None}
+
+
+@lru_cache
+def saved_index():
+    return search_index(PAGES + EXTRA, page_context)
+
+
+class SearchView(View):
+    """Everything that the search field can find. While developing, the pages are read again each time."""
+
+    def get(self, request):
+        return JsonResponse({"entries": search_index(PAGES + EXTRA, page_context) if settings.DEBUG else saved_index()})
+
+
 class PageView(TemplateView):
     page = "overview"
     title = "Overview"
@@ -43,4 +65,4 @@ class PageView(TemplateView):
         return [f"dashboard/{self.page}.html"]
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(page=self.page, title=self.title, pages=PAGES, actions=ACTIONS if self.page == "actions" else None, **kwargs)
+        return super().get_context_data(**page_context(self.page, self.title), **kwargs)

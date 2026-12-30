@@ -167,6 +167,25 @@ input[type="search"] { min-height: 2.25rem; width: 14rem; max-width: 100%; paddi
 .primary:disabled { opacity: .5; cursor: default; }
 .plain { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--tint); cursor: pointer; }
 
+/* Search: a field in the bar, a button where there is less room, and the whole screen on a phone (finder.js) */
+.finder { flex: 0 1 14rem; min-width: 9rem; margin-right: 1rem; }
+.finder-open, .finder-cancel { display: none; }
+.finder svg { display: block; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.finder-box { position: relative; } .finder-row { display: flex; align-items: center; gap: .875rem; }
+.finder-field { position: relative; flex: 1; min-width: 0; color: var(--label2); } .finder-field > svg { position: absolute; left: .5rem; top: calc(50% - .5625rem); pointer-events: none; }
+.finder-field input { display: block; width: 100%; min-height: 2.125rem; padding: 0 2.25rem 0 2rem; color: var(--label); font-size: .9375rem; } .finder-field input::-webkit-search-cancel-button { display: none; }
+.finder-field kbd { position: absolute; right: .625rem; top: 50%; transform: translateY(-50%); font: inherit; font-size: .8125rem; pointer-events: none; } .finder.open kbd { display: none; }
+.finder-clear { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 2.125rem; height: 2.125rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--label2); cursor: pointer; }
+.finder-results { position: absolute; top: calc(100% + .5rem); left: 0; width: 26rem; max-height: min(34rem, 100dvh - 5rem); overflow-y: auto; overscroll-behavior: contain; padding: .375rem;
+  border: 1px solid var(--separator); border-radius: 14px; background: var(--card); box-shadow: 0 10px 40px rgb(0 0 0 / .2); }
+.finder-group { padding: .625rem .625rem .25rem; font-size: .8125rem; font-weight: 600; color: var(--label2); }
+.found { display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem; padding: .375rem .625rem; border-radius: 9px; color: var(--label); cursor: pointer; }
+.found:hover { text-decoration: none; } .found[aria-selected="true"] { background: var(--selected); }
+.found-title { font-size: .9375rem; } .found-title b { font-weight: 700; } .found-place { font-size: .8125rem; color: var(--label2); }
+.finder-empty { display: grid; gap: .25rem; padding: 1.5rem 1rem; text-align: center; font-size: .875rem; color: var(--label2); } .finder-empty strong { font-size: 1rem; color: var(--label); overflow-wrap: anywhere; }
+.topbar:has(.finder.open) { z-index: 25; }
+.arrived { outline: 3px solid var(--tint); outline-offset: 3px; } h2.arrived { border-radius: 4px; }
+
 /* Charts */
 .chart { margin-top: 1rem; }
 .chart svg { display: block; width: 100%; overflow: visible; }
@@ -255,6 +274,14 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
 /* Less room beside the title: the sun and the moon stand alone (their names stay for screen readers) */
 @media (max-width: 1080px) { .theme b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .theme svg { margin: 0; } }
 
+@media (max-width: 1240px) {
+  .finder { flex: none; min-width: 0; margin-right: .5rem; }
+  .finder-open { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tint); cursor: pointer; }
+  .finder-open svg { width: 1.375rem; height: 1.375rem; } .finder-field kbd { display: none; }
+  .finder-box { display: none; position: absolute; top: .6875rem; right: 2rem; width: 28rem; } .finder.open .finder-box { display: block; } .finder-results { width: 100%; }
+  .finder-cancel { display: block; min-height: 2.125rem; font-size: .9375rem; } .topbar:has(.finder.open) > .reading, .finder.open .finder-open { visibility: hidden; }
+}
+
 /* Compact width: sidebar becomes a tab bar */
 @media (max-width: 860px) {
   .sidebar { inset: auto 0 0; width: auto; padding: 0 0 env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--separator); }
@@ -273,6 +300,12 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
   /* the controls fill the first row of the bar, and the title gets a row of its own below them */
   main > .topbar { --title-row: 2rem; margin: 0 -1rem; padding: env(safe-area-inset-top) 1rem 0; } .reading { flex: 1; justify-content: space-between; gap: .5rem; }
   main > h1 { top: calc(2.9375rem + env(safe-area-inset-top)); margin-top: .75rem; }
+  /* the search button stands at the end of the title's row and moves up with the title */
+  .finder { margin: 0; } .finder-open { position: absolute; right: .5rem; top: calc(100% + .8125rem - var(--p) * 1.3125rem); }
+  .finder.open .finder-box { position: fixed; inset: 0; width: auto; display: flex; flex-direction: column; padding: calc(.5rem + env(safe-area-inset-top)) 1rem 0; background: var(--bg); }
+  .finder-row { gap: 1rem; } .finder-field input { font-size: 1.0625rem; } .finder-clear, .finder-cancel { min-height: 2.75rem; } .finder-clear { width: 2.75rem; }
+  .finder-results { position: static; flex: 1; width: auto; max-height: none; margin: .5rem -1rem 0; padding: 0 .375rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: none; box-shadow: none; }
+  html:has(.finder.open) { overflow: hidden; }
   .map-card { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .map-side { border-left: 0; border-top: 1px solid var(--separator); padding: 1.25rem 0 0; }
 }
 @media (pointer: coarse), (max-width: 860px) {
@@ -289,7 +322,7 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
 }
 @media (max-width: 360px) { .reading { gap: .25rem; } .reading .segmented span { min-width: 2rem; padding: 0 .3125rem; } .reading .easy-switch { gap: .25rem; font-size: .75rem; } .sidebar li a, .sidebar li a[aria-current] { font-size: min(.6875rem, 3.2vw); } }
 /* Very low windows, such as a page enlarged to 400%: nothing sticks, so that the bar never hides the page */
-@media (max-height: 360px) { main > .topbar, main > h1, .toolbar, #result { position: static; } }
+@media (max-height: 360px) { main > .topbar { position: relative; } main > h1, .toolbar, #result { position: static; } }
 /* Movement: short, soft and always towards the finished page (motion.js moves the charts) */
 @media (prefers-reduced-motion: no-preference) {
   /* the colours glide from light to dark */
@@ -300,9 +333,11 @@ thead th { border: 0; color: var(--label2); } th:first-child { text-align: left;
   .hover, .crosshair, .column, .pie .slice, .point .mark { transition: opacity .2s; }
   .dot { transition: fill-opacity .2s; } .plain { transition: opacity .25s; } .plain:active { opacity: .5; }
   .primary { transition: transform .35s var(--ease), filter .25s; } .primary:active { transform: scale(.97); }
+  .finder-results, .finder-box { animation: found .25s var(--ease); } .arrived { transition: outline-color .4s; }
   .switch { transition: background-color .35s var(--ease); } .switch::after { transition: transform .35s var(--ease); }
   #tooltip { opacity: 0; transform: scale(.94); } #tooltip.shown { opacity: 1; transform: none; transition: opacity .18s, transform .3s var(--ease); }
 }
+@keyframes found { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .sidebar, .toolbar, .topbar::before { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }

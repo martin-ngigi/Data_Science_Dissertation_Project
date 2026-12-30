@@ -8,6 +8,10 @@ export default {
   "The last line in each cell is the number of people interviewed. Percentages are weighted to represent all adults in Kenya, so they can differ from a simple division.": "Mstari wa mwisho katika kila kisanduku ni idadi ya watu waliohojiwa. Asilimia zimepimwa uzito ili kuwakilisha watu wazima wote nchini Kenya, hivyo zinaweza kutofautiana na mgawanyo wa kawaida.",
   "The last line in each cell is the number of people in the survey that the model was tested on. These results are not weighted.": "Mstari wa mwisho katika kila kisanduku ni idadi ya watu katika utafiti ambao mfano ulijaribiwa kwao. Matokeo haya hayajapimwa uzito.",
   "All ages": "Umri wote", "Age 26–35": "Miaka 26–35", "Age 36–45": "Miaka 36–45", "Age 46–55": "Miaka 46–55", "Age over 55": "Zaidi ya miaka 55",
+  "Search": "Tafuta", "Search the dashboard": "Tafuta kwenye dashibodi", "Clear search": "Futa utafutaji", "Search results": "Matokeo ya utafutaji", "Cancel": "Ghairi", "Suggested": "Mapendekezo", "Pages": "Kurasa", "Charts and sections": "Chati na sehemu", "Services": "Huduma",
+  "Digital exclusion by county": "Kutengwa kidijitali kwa kaunti",
+  "(opens in a new tab)": "(hufunguka kwenye kichupo kipya)", "Check the spelling, or try a shorter word, a service or a county.": "Angalia tahajia, au jaribu neno fupi, huduma au kaunti.",
+  "Search could not be loaded. Check the connection and try again.": "Utafutaji haukuweza kupakiwa. Angalia muunganisho kisha ujaribu tena.",
   "Try again": "Jaribu tena", "These results could not be loaded.": "Matokeo haya hayakuweza kupakiwa.",
   "2024 FinAccess Household Survey, adults aged 18 and over. Results show associations, not causes. Ranges are 95% confidence intervals.": "Utafiti wa Kaya wa FinAccess 2024, watu wazima wa miaka 18 na zaidi. Matokeo yanaonyesha uhusiano, si sababu.",
   // groups and measures

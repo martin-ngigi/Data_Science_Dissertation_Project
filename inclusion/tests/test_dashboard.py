@@ -7,6 +7,7 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from dashboard.search import written_by_script
 from dashboard.views import ACTIONS, EXTRA, PAGES
 
 
@@ -51,8 +52,34 @@ class DashboardTests(SimpleTestCase):
                 self.assertContains(page, f'id="{anchor}"')
 
     def test_static_files_exist(self):
-        for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "title.js", "reading.js", "sw.js", "icon.svg", "chevrons.svg"):
+        for name in ("dashboard.css", "dashboard.js", "charts.js", "theme.js", "title.js", "finder.js", "reading.js", "sw.js", "icon.svg", "chevrons.svg"):
             self.assertIsNotNone(finders.find(f"dashboard/{name}"), name)
+
+    def test_search_covers_every_heading_and_its_links_work(self):
+        entries = self.client.get(reverse("dashboard:search")).json()["entries"]
+        found = {e["url"] for e in entries}
+        pages = {reverse(f"dashboard:{name}"): self.client.get(reverse(f"dashboard:{name}")).content.decode() for name, _, _ in PAGES + EXTRA}
+        for url, page in pages.items():
+            self.assertIn(url, found)
+            self.assertNotRegex(page, r"<h2(?![^>]*\bid=)")
+            for heading in re.findall(r'<h2[^>]*\bid="([^"]+)"', page):
+                self.assertIn(f"{url}#{heading}", found)
+        for entry in entries:
+            path, _, anchor = entry["url"].partition("#")
+            if anchor:
+                self.assertIn(f'id="{anchor}"', pages[path.partition("?")[0]], entry["title"])
+        self.assertEqual([sum(e["kind"] == kind for e in entries) for kind in ("county", "service")], [47, 16])
+
+    def test_text_that_scripts_add_belongs_to_a_heading(self):
+        ids = {e["url"].partition("#")[2] for e in self.client.get(reverse("dashboard:search")).json()["entries"]}
+        self.assertLessEqual(set(written_by_script()), ids)
+
+    def test_api_documentation_opens_in_a_new_tab(self):
+        for name, _, _ in PAGES + EXTRA:
+            links = re.findall(rf'<a href="{reverse("docs")}"([^>]*)>', self.client.get(reverse(f"dashboard:{name}")).content.decode())
+            self.assertTrue(links)
+            for link in links:
+                self.assertIn('target="_blank" rel="noopener"', link)
 
     def test_strict_policy_is_lifted_only_for_docs(self):
         self.assertNotIn("Content-Security-Policy", self.client.get("/api/docs/").headers)
