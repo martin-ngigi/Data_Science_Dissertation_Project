@@ -1,5 +1,5 @@
 /* Fills the pages from the REST API. Every number on screen comes from a response; none is written here. */
-import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
+import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, forestChart, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
 import { connectReading, language, t } from "./reading.js";
 import { connectTitle } from "./title.js";
@@ -397,15 +397,11 @@ function factors() {
   linkChart("link");
   compositionColumns("schooling", "education");
   filters(["outcome", "weight"], ({ outcome, weight }, changed) => {
-    load(["stages", "by-type"], () => get("factors", { outcome, weight }), (d) => {
+    load(["stages"], () => get("factors", { outcome, weight }), (d) => {
       const s = d.stages;
       $("stages-caption").textContent = `Odds of being ${EXCLUDED[outcome]}, persons with disabilities compared with others (always full weights)`;
       lineChart($("stages"), [["No controls", s.unadjusted], ["Same age", s.age_adjusted], ["Same in all", s.fully_adjusted]]
         .map(([label, v]) => ({ label, values: { pwd: v } })), pwd, { max: 4, ticks: [0, 1, 2, 3, 4], format: ratio, tick: String, values: true, floor: 1, ref: { value: 1, label: "No difference" }, first: "Controls", label: "Odds ratio as controls are added" });
-      const rows = [["Any disability", d.any_disability], ...Object.entries(d.by_disability_type)];
-      const verdict = (v) => (v.ci_low > 1 ? "Clearly higher odds" : v.ci_high < 1 ? "Clearly lower odds" : "Could be no difference");
-      scaleChart($("by-type"), rows.map(([label, v]) => ({ label, text: verdict(v), values: { pwd: v } })), pwd,
-        { low: 0.5, cuts: [1, 1.5, 2], high: 4, tick: (c) => (c === 1 ? "1 (same)" : String(c)), format: ratio, first: "Type", label: "Adjusted odds ratio by type of disability" });
     });
     load(["parts"], () => get("decomposition", { outcome, weight }), (d) => {
       const rest = d.parts.find((p) => p.factor === "Not explained").points;
@@ -415,6 +411,19 @@ function factors() {
         { format: (v) => v.toFixed(1), values: true, ends: ["← Narrows the gap", "Widens the gap →"], label: `Parts of the gap in ${outcome} exclusion, in percentage points` });
     });
     if (changed === "outcome") return;
+    // both outcomes with the chosen weights; the data table lists all three weightings
+    const kinds = { trimmed: "Trimmed weights", full: "Full weights", unweighted: "No weights" }, outcomes = Object.keys(EXCLUDED);
+    load(["by-type"], () => Promise.all(Object.keys(kinds).map((k) => Promise.all(outcomes.map((o) => get("factors", { outcome: o, weight: k }))))), (all) => {
+      const series = [{ key: "digital", name: "Digital exclusion" }, { key: "financial", name: "Financial exclusion" }];
+      const rowsOf = (kind) => {
+        const found = all[Object.keys(kinds).indexOf(kind)].map((d) => ({ "Any disability": d.any_disability, ...d.by_disability_type }));
+        return Object.keys(found[0]).map((label) => ({ label, values: Object.fromEntries(outcomes.map((o, i) => [o, found[i][label]])) }));
+      };
+      const every = Object.keys(kinds).flatMap((kind) => rowsOf(kind).map((r) => ({ ...r, label: `${t(r.label)} · ${t(kinds[kind])}` })));
+      $("by-type-caption").textContent = `Odds of exclusion compared with people without disabilities, after all controls (${kinds[weight].toLowerCase()})`;
+      forestChart($("by-type"), rowsOf(weight), series, { low: 0.5, high: 4, ticks: [0.5, 1, 2, 4], tick: (c) => (c === 1 ? "1 (same)" : String(c)), format: ratio, first: "Type and weighting",
+        table: { rows: every, series }, label: "Adjusted odds ratios for digital and financial exclusion by type of disability" });
+    });
     load(["paths"], () => get("mediation", { weight }), (d) => {
       $("paths-caption").textContent = `Change in the financial score for persons with disabilities. About ${share(d.share_mediated)} passes through digital finance.`;
       const rows = [["Direct", d.direct], ["Digital finance", d.indirect, d.direct.estimate], ["Total", d.total]].map(([label, v, from]) => ({ label, from, values: { pwd: v } }));
