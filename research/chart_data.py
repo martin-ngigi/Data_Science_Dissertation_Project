@@ -7,12 +7,14 @@ psu = pd.factorize(d.psu)[0]; n_psu = psu.max() + 1; stratum = d.groupby(psu).st
 
 
 def estimate(y, mask):
-    """Weighted mean with a linearised 95% CI (areas within county-by-residence strata)."""
+    """Weighted mean with a linearised 95% CI (areas within county-by-residence strata), then the number of people interviewed.
+    For a yes-or-no measure the last value is how many of them answered yes, without weights."""
     w = d[W].values * mask; total = w.sum(); mean = (w * y).sum() / total
     scores = np.bincount(psu, w * (y - mean) / total, n_psu); var = 0
     for s in np.unique(stratum):
         a = scores[stratum == s]; var += len(a) / (len(a) - 1) * ((a - a.mean()) ** 2).sum() if len(a) > 1 else 0
-    se = var ** .5; return [mean, mean - 1.96 * se, mean + 1.96 * se, int(mask.sum())]
+    se = var ** .5; yes = [int(y[mask].sum())] if set(np.unique(y)) <= {0, 1} else []
+    return [mean, mean - 1.96 * se, mean + 1.96 * se, int(mask.sum()), *yes]
 
 
 pwd = {"pwd": (d.pwd == 1).values, "non": (d.pwd == 0).values}
@@ -24,6 +26,7 @@ types = ["None", "Sensory", "Physical", "Multiple", "Cognitive/communication"]
 indicators = [c for c in d if c.startswith(("d_", "m_", "f_"))]
 out["indicator_by_type"] = {c: {t: estimate(d[c].values, (d["dtype"] == t).values) for t in types} for c in indicators}
 out["distribution"] = {i: {g: [estimate((d[i] == k).values.astype(float), m)[0] for k in range(top + 1)] for g, m in pwd.items()} for i, top in (("dii", 7), ("fii", 6))}
+out["distribution_people"] = {i: {g: [int((d[i][m] == k).sum()) for k in range(top + 1)] for g, m in pwd.items()} for i, top in (("dii", 7), ("fii", 6))}
 out["dose"] = {g: {str(k): estimate(d.fii.values, m & (d.dii == k).values) for k in range(8)} for g, m in pwd.items()}
 everyone = np.ones(len(d), bool)
 county_measures = ("dig_excl", "fin_excl", "d_net", "d_smart", "m_money", "f_bank", "pwd")  # all adults

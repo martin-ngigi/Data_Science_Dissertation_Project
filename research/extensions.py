@@ -79,6 +79,7 @@ def table(y, p, name):
     risk = 1 / (1 + np.exp(-(m["cal_intercept"] + m["cal_coef"] * np.log(q / (1 - q))))); t0 = 1 / (1 + np.exp(-(m["cal_intercept"] + m["cal_coef"] * np.log(m["threshold"] / (1 - m["threshold"])))))
     cuts = sorted({round(c, 2) for c in np.arange(.02, .92, .02)} | {round(float(t0), 2)})
     return {"model_cutoff": round(float(t0), 2), "cutoffs": cuts, "groups": {t: [[round(float(v), 4) for v in rates(y[dt == t], (risk[dt == t] >= c) * 1., np.ones((dt == t).sum()))] for c in cuts] for t in TYPES},
+            "people": {t: [[int((y[dt == t] * (risk[dt == t] >= c)).sum()), int(((1 - y[dt == t]) * (risk[dt == t] >= c)).sum())] for c in cuts] for t in TYPES},  # found, false alarms
             "n": {t: [int((dt == t).sum()), int(y[dt == t].sum())] for t in TYPES}}
 
 

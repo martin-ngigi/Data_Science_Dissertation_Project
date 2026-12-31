@@ -6,11 +6,11 @@
 <section class="card" aria-labelledby="recall-title"><h2 id="recall-title">Excluded people found</h2><div id="recall" class="stat"></div><p class="description has-easy">Out of every 100 people who are truly excluded, this is how many the model picks out. The rest would be missed.</p><p class="description easy">Out of 100 people who are left out, this is how many the computer finds.</p></section>
 <section class="card" aria-labelledby="precision-title"><h2 id="precision-title">Correct flags</h2><div id="precision" class="stat"></div><p class="description has-easy">Out of every 100 people the model flags, this is how many are truly excluded. The rest are false alarms.</p><p class="description easy">Out of 100 people the computer picks, this is how many are really left out.</p></section>
 </div>
-<h2 class="section">Model comparison</h2>
+<h2 class="section" id="part-model-comparison">Model comparison</h2>
 <p class="section-text" id="performance-caption"></p>
 <div class="grid three" id="performance"></div>
 <p class="description tile-note has-easy">The large figure is the average precision (PR-AUC): 1 would be perfect. Guessing would score only as high as the dashed line. The curve shows the share of correct flags as the model is asked to find more excluded people. When the ranges overlap, the models perform about equally.</p><p class="description tile-note easy">A higher number is better. The three ways of guessing are about equally good.</p>
-<h2 class="section">Models for persons with disabilities</h2>
+<h2 class="section" id="part-models-for-persons-with-disabilities">Models for persons with disabilities</h2>
 <p class="section-text has-easy">Only 6% of the adults interviewed have a disability, so the models were also trained and tested with this group in mind.</p><p class="section-text easy">Few people in the survey have a disability. So we tested the computer with this group.</p>
 <section class="card" aria-labelledby="approaches-title">
   <h2 id="approaches-title">What should the model learn from?</h2>
@@ -31,7 +31,7 @@
   <div class="tiles" id="group-tiles"></div>
   <div class="chart" id="group-table"></div>
 </section>
-<div class="section-row"><h2 class="section">Fairness</h2>
+<div class="section-row"><h2 class="section" id="part-fairness">Fairness</h2>
   <fieldset class="segmented" id="family"><legend class="visually-hidden">Compare by</legend><label><input type="radio" name="family" value="disability" checked><span>Disability</span></label><label><input type="radio" name="family" value="gender"><span>Gender</span></label><label><input type="radio" name="family" value="residence"><span>Area</span></label><label><input type="radio" name="family" value="age"><span>Age</span></label></fieldset></div>
 <div class="grid two">
 <section class="card" aria-labelledby="fairness-title">
@@ -47,7 +47,7 @@
   <div class="chart" id="alarms"></div>
 </section>
 </div>
-<h2 class="section">A fairer cut-off</h2>
+<h2 class="section" id="part-a-fairer-cut-off">A fairer cut-off</h2>
 <p class="section-text has-easy">The model gives each person a risk. Someone has to decide how high the risk must be before a person is flagged. That choice decides who is found and who is missed.</p><p class="section-text easy">The computer gives each person a risk. Someone must decide which risk is high enough.</p>
 <section class="card" aria-labelledby="slider-title">
   <h2 id="slider-title">Try a different cut-off</h2>
@@ -62,7 +62,7 @@
   <p class="description has-easy" id="mitigation-text"></p><p class="description easy">A separate rule for each kind of disability finds more people.</p>
   <div class="chart" id="mitigation"></div>
 </section>
-<h2 class="section">Drivers</h2>
+<h2 class="section" id="part-drivers">Drivers</h2>
 <section class="card" aria-labelledby="drivers-title">
   <h2 id="drivers-title">What drives the predictions</h2>
   <p class="caption" id="drivers-caption">Average influence on XGBoost predictions (mean absolute SHAP value, log-odds)</p>

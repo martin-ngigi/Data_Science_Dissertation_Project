@@ -78,6 +78,15 @@ export function trace(group, key, w, paths, dots = []) {
   } else move(group, { clipPath: ["inset(-30px 100% -30px -30px)", "inset(-30px -30px -30px -30px)"] }, { duration: 1300 });
 }
 
+/* An estimate and its range: both leave the point `start` together and spread to their places, or glide there from the last ones.
+   `now` is {at, low, high} in pixels. A `text` given here travels with the dot. */
+export function spread(key, now, start, delay, { dot, range, text }) {
+  const old = recall(key, now), from = old || { at: start, low: start, high: start }, time = wait(old, delay);
+  move(range, { x: [`${from.low}px`, `${now.low}px`], width: [`${from.high - from.low}px`, `${now.high - now.low}px`] }, time);
+  move(dot, { cx: [`${from.at}px`, `${now.at}px`] }, time);
+  if (text) move(text, { transform: [`translateX(${from.at - now.at}px)`, "none"], ...(old ? {} : { opacity: [0, 1] }) }, time);
+}
+
 export const fade = (node, delay = 0) => move(node, { opacity: [0, 1] }, { delay, duration: 500 });
 
 export function pop(node, delay = 0) {
@@ -104,8 +113,9 @@ export function revealOnScroll(nodes) {
 
 /* Charts side by side line up at the bottom of their cards. While a table is open in one card, the charts beside it stay
    where they are, so that the extra space appears below them. */
-const beside = (node) => [...(node.closest(".two")?.querySelectorAll(":scope > .card > .chart:last-child") ?? [])];
-const tableOpen = (charts) => charts.some((c) => c.querySelector('.tools [aria-expanded="true"]'));
+const HELD = ":is(.two > .card > .chart:last-child, .grid > .kpi > .stat)";
+const beside = (node) => [...(node.closest(".grid")?.querySelectorAll(HELD) ?? [])];
+const tableOpen = (charts) => charts.some((c) => c.querySelector('.toggle[aria-expanded="true"]'));
 function hold(charts) {
   if (tableOpen(charts)) return; // already held
   const tops = charts.map((c) => getComputedStyle(c).marginTop);
@@ -116,7 +126,7 @@ let width = innerWidth;
 addEventListener("resize", () => { // the old positions no longer fit a new width
   if (innerWidth === width) return;
   width = innerWidth;
-  document.querySelectorAll(".two > .card > .chart:last-child").forEach((c) => { if (c.style.getPropertyValue("--held")) c.style.setProperty("--held", "0px"); });
+  document.querySelectorAll(HELD).forEach((c) => { if (c.style.getPropertyValue("--held")) c.style.setProperty("--held", "0px"); });
 });
 
 /* Opens or closes a part of a card. */

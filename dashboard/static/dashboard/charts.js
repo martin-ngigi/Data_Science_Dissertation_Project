@@ -1,12 +1,12 @@
 /* Small SVG charts without dependencies, in the style of Apple's analytics pages: tiles with a soft area (sparkChart), gradient columns
-   (columnChart, skylineChart), lines (lineChart), ranked lists (rankChart), segmented scales (scaleChart), coloured tables (cohortChart),
+   (columnChart, skylineChart), lines (lineChart), estimates with their ranges (forestChart), ranked lists (rankChart), segmented scales (scaleChart), coloured tables (cohortChart),
    rings and pies (donutChart, pieChart), bars (rowChart, pushChart, butterflyChart), gaps (dumbbellChart), scatterChart,
    mapChart and pictogram.
    They take series [{key, name}] whose key ("pwd" or "non") is also the CSS class that sets the colour,
    and values {estimate, ci_low, ci_high}. Every chart offers a tooltip, arrow keys, a data table, copying, CSV, PNG, SVG and full screen. */
 
-import { expand, fade, finishAll, move, perform, pop, raise, trace, turn, whenSeen, widen } from "./motion.js";
-import { t } from "./reading.js";
+import { expand, fade, finishAll, move, perform, pop, raise, spread, trace, turn, whenSeen, widen } from "./motion.js";
+import { language, t } from "./reading.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const tooltip = document.getElementById("tooltip");
@@ -39,15 +39,30 @@ function legend(series) {
   return el("ul", { class: "legend" }, ...series.map((s) => el("li", { class: s.key }, s.name)));
 }
 
+/* The people interviewed behind a value: how many of the group it counts, or only the size of the group when it is an average. */
+const number = (v) => v.toLocaleString("en-GB");
+function people({ people: some, n }) {
+  if (n == null) return "";
+  if (some == null) return language === "sw" ? `watu ${number(n)}` : `${number(n)} people`;
+  return `${number(some)} ${language === "sw" ? "kati ya" : "of"} ${number(n)}`;
+}
+const counted = (rows) => rows.some((r) => Object.values(r.values).some((v) => v?.n != null));
+const WEIGHTED = "The last line in each cell is the number of people interviewed. Percentages are weighted to represent all adults in Kenya, so they can differ from a simple division.";
+
+/* options.meaning (texts and elements) explains the headline figure above the usual note. */
 function dataTable(rows, series, o) {
   if (o.oneValue) {
     rows = rows.map((r) => ({ label: r.label, values: { one: Object.values(r.values)[0] } }));
     series = [{ key: "one", name: "Value" }];
   }
   const head = el("tr", {}, el("th", { scope: "col" }, o.first || "Group"), ...series.map((s) => el("th", { scope: "col" }, s.name)));
-  const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, r.label),
-    ...series.map((s) => el("td", {}, r.values[s.key] ? o.format(r.values[s.key].estimate) + range(r.values[s.key], o.format) : "–"))));
-  return el("div", { class: "table-wrap", hidden: true }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)));
+  const small = (text) => (text ? el("small", {}, text) : null);
+  const cell = (v) => el("td", {}, ...(v ? [o.format(v.estimate), v.ci_low == null ? null : el("span", { class: "range" }, range(v, o.format)), small(people(v))] : ["–"]));
+  // word joiners keep a label such as 18–25 on one line
+  const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, t(r.label).replaceAll("–", "\u2060–\u2060"), small(people(r))), ...series.map((s) => cell(r.values[s.key]))));
+  return el("div", { class: "table-wrap", hidden: true }, el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)),
+    o.meaning ? el("p", { class: "table-note" }, ...o.meaning) : null,
+    counted(rows) ? el("p", { class: "table-note" }, o.note || WEIGHTED) : null);
 }
 
 /* ---------- Data table, CSV and image under each chart ---------- */
@@ -62,10 +77,10 @@ function save(name, url) {
 }
 
 function lines(rows, series, o) {
-  const out = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high"]];
+  const some = counted(rows), out = [[o.first || "Group", "Series", "Estimate", "95% CI low", "95% CI high", ...(some ? ["People", "Out of"] : [])]];
   for (const r of rows) for (const s of series) {
     const v = r.values[s.key];
-    if (v) out.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? ""]);
+    if (v) out.push([r.label, s.name, v.estimate, v.ci_low ?? "", v.ci_high ?? "", ...(some ? [v.people ?? "", v.n ?? ""] : [])]);
   }
   return out;
 }
@@ -77,16 +92,15 @@ function saveCsv(title, rows, series, o) {
 }
 
 /* Tab-separated, so that it pastes into a spreadsheet or a table in a word processor. */
-async function copyData(button, rows, series, o) {
-  let done;
+async function copyData(done, rows, series, o) {
+  let text = t("Copied");
   try {
     await navigator.clipboard.writeText(lines(rows, series, o).map((l) => l.join("\t")).join("\n"));
-    done = "Copied";
   } catch {
-    done = t("Could not copy");
+    text = t("Could not copy");
   }
-  button.textContent = live.textContent = done;
-  setTimeout(() => { button.textContent = t("Copy data"); }, 1600);
+  done.textContent = live.textContent = text;
+  setTimeout(() => { done.textContent = ""; }, 1600);
 }
 
 /* Copies the drawn chart with its current colours and adds the title, legend and source. Saved as SVG, or as a PNG at double size. */
@@ -112,7 +126,8 @@ async function saveImage(title, host, svg, kind) {
   draw(outer, "text", { x: margin, y: 34, "font-size": 17, "font-weight": 600, fill: ink }, title);
   let x = margin;
   for (const item of items) {
-    draw(outer, "circle", { cx: x + 5, cy: 56, r: 5, fill: getComputedStyle(item, "::before").backgroundColor });
+    const dot = getComputedStyle(item, "::before"), ring = parseFloat(dot.borderTopWidth);
+    draw(outer, "circle", { cx: x + 5, cy: 56, r: 5 - ring / 2, fill: dot.backgroundColor, stroke: dot.borderTopColor, "stroke-width": ring });
     draw(outer, "text", { x: x + 16, y: 60.5, "font-size": 13, fill: ink }, item.textContent);
     x += item.getBoundingClientRect().width + 20;
   }
@@ -132,23 +147,91 @@ async function saveImage(title, host, svg, kind) {
   save(`${slug(title)}.png`, canvas.toDataURL("image/png"));
 }
 
+const ICONS = {
+  full: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7", exit: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
+  more: "M5 12h.01M12 12h.01M19 12h.01", copy: "M9 9h11v11H9zM15 9V4H4v11h5",
+  table: "M4 5h16v14H4zM4 10h16M10 10v9", image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4", shape: "M5 18C8 6 16 18 19 6M3 16h4v4H3zM17 4h4v4h-4z",
+};
+function icon(name) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  draw(svg, "path", { d: ICONS[name] });
+  return svg;
+}
+/* An icon alone: its name is read aloud and appears when the pointer rests on it. */
+function nameIcon(button, name, text) {
+  button.replaceChildren(icon(name));
+  button.title = t(text);
+  button.setAttribute("aria-label", t(text));
+}
+
+/* The less used actions, behind the button with three dots. The browser closes the list on Esc or a click elsewhere. */
+function moreMenu(title, actions) {
+  const button = el("button", { type: "button", class: "icon more" });
+  nameIcon(button, "more", "More options");
+  button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-expanded", "false");
+  const items = actions.map(([name, text, action]) => {
+    const item = el("button", { type: "button", role: "menuitem", tabIndex: -1 }, icon(name), el("span", {}, text));
+    item.addEventListener("click", () => { menu.hidePopover(); button.focus(); action(); });
+    return item;
+  });
+  const menu = el("div", { class: "menu", role: "menu", popover: "auto" }, ...items);
+  menu.setAttribute("aria-label", `${t("More options")}: ${title}`);
+  const away = () => menu.hidePopover(); // the list would not follow the button
+  button.addEventListener("click", () => menu.togglePopover({ source: button }));
+  button.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); menu.showPopover({ source: button }); } });
+  menu.addEventListener("toggle", (e) => {
+    const on = e.newState === "open";
+    button.setAttribute("aria-expanded", on);
+    if (!on) return removeEventListener("scroll", away, true);
+    const b = button.getBoundingClientRect(), m = menu.getBoundingClientRect(), bar = innerWidth > 860 ? 0 : document.querySelector(".sidebar")?.offsetHeight || 0;
+    menu.style.left = `${Math.max(8, Math.min(b.right - m.width, innerWidth - m.width - 8))}px`;
+    menu.style.top = `${b.bottom + 6 + m.height > innerHeight - bar - 8 ? Math.max(8, b.top - m.height - 6) : b.bottom + 6}px`;
+    menu.classList.add("placed");
+    items[0].focus({ preventScroll: true });
+    addEventListener("scroll", away, { capture: true, passive: true });
+  });
+  menu.addEventListener("beforetoggle", (e) => { if (e.newState === "open") menu.classList.remove("placed"); });
+  menu.addEventListener("keydown", (e) => {
+    const at = items.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (e.key === "Tab") return away();
+    if (to === undefined) return;
+    e.preventDefault();
+    items[(to + items.length) % items.length].focus();
+  });
+  return [button, menu];
+}
+
+/* Show data in words, because no icon says it clearly; full screen as an icon; copying and saving in a menu. */
 function tools(host, svg, table, rows, series, o, open) {
-  const title = o.title || host.closest(".card")?.querySelector("h2")?.textContent || o.label;
-  const button = (text, action) => { const b = el("button", { type: "button", class: "plain" }, text); b.addEventListener("click", action); return b; };
+  const title = o.title || host.closest(".card")?.querySelector("h2")?.textContent || o.label, card = host.closest(".card");
   let shown = open;
-  const toggle = button("Show data", () => { shown = !shown; expand(table, shown); show(shown); });
-  table.hidden = !open;
+  const toggle = el("button", { type: "button", class: "plain toggle" });
   const show = (on) => { toggle.textContent = t(on ? "Hide data" : "Show data"); toggle.setAttribute("aria-expanded", on); };
+  toggle.addEventListener("click", () => { shown = !shown; expand(table, shown); show(shown); });
+  table.hidden = !open;
   show(open);
-  const copy = button("Copy data", () => copyData(copy, rows, series, o));
-  const card = host.closest(".card");
-  const full = document.fullscreenEnabled && card ? button("Full screen", () => (document.fullscreenElement ? document.exitFullscreen() : card.requestFullscreen()).catch(() => {})) : null;
-  full?.classList.add("full");
-  full?.setAttribute("aria-pressed", "false");
-  const bar = el("div", { class: "tools", role: "group" }, toggle, copy, button("Save CSV", () => saveCsv(title, rows, series, o)),
-    button("Save PNG", () => saveImage(title, host, svg, "png")), button("Save SVG", () => saveImage(title, host, svg, "svg")), full);
+  const done = el("span", { class: "done", "aria-hidden": "true" }); // the same words are announced in the live region
+  const full = document.fullscreenEnabled && card ? el("button", { type: "button", class: "icon full" }) : null;
+  if (full) {
+    nameFull(full);
+    full.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : card.requestFullscreen()).catch(() => {}));
+  }
+  const bar = el("div", { class: "tools", role: "group" }, toggle, done, full, ...moreMenu(title, [
+    ["copy", "Copy data", () => copyData(done, rows, series, o)],
+    ["table", "Save as CSV", () => saveCsv(title, rows, series, o)],
+    ["image", "Save as PNG", () => saveImage(title, host, svg, "png")],
+    ["shape", "Save as SVG", () => saveImage(title, host, svg, "svg")],
+  ]));
   bar.setAttribute("aria-label", `Options for ${title}`);
   return bar;
+}
+
+function nameFull(button) {
+  const inside = document.fullscreenElement, on = inside !== null && button.closest(".card") === inside;
+  nameIcon(button, on ? "exit" : "full", on ? "Exit full screen" : "Full screen");
 }
 
 /* A card shown full screen hides the rest of the page, so the tooltip and the announcements move into it. */
@@ -156,11 +239,7 @@ document.addEventListener("fullscreenchange", () => {
   const inside = document.fullscreenElement;
   (inside || document.body).append(tooltip, live);
   hideTip();
-  document.querySelectorAll("button.full").forEach((b) => {
-    const on = b.closest(".card") === inside;
-    b.textContent = t(on ? "Exit full screen" : "Full screen");
-    b.setAttribute("aria-pressed", on);
-  });
+  document.querySelectorAll("button.full").forEach(nameFull);
 });
 
 // a difference that rounds to zero has no sign
@@ -191,18 +270,19 @@ function showTip(row, series, o, x, y, announce) {
 
 function hideTip() { tooltip.hidden = true; }
 
-/* Draws now and again whenever the width changes; keeps the data table open state and focus. */
+/* Draws now and again whenever the width changes; keeps the data table open state and focus.
+   options.table {rows, series} replaces the drawn values in the data table and the files, when a chart shows only part of them. */
 function mount(host, rows, series, o, render) {
   observers.get(host)?.disconnect();
   const open = host.querySelector(".table-wrap")?.hidden === false;
-  const table = dataTable(rows, series, o);
+  const data = o.table || { rows, series }, table = dataTable(data.rows, data.series, o);
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("tabindex", "0");
   svg.setAttribute("role", "img");
   svg.setAttribute("lang", "en"); // the description below is in English on every page
   svg.setAttribute("aria-label", `${o.label}. Use the arrow keys to read values${o.onSelect ? ", Return to select" : ""}${o.simple ? "" : ", or show the data table"}.`);
   host.replaceChildren(...(o.legendItems ? [legend(o.legendItems)] : o.legend ? [legend(series)] : []), o.scroll ? el("div", { class: "scroll" }, svg) : svg,
-    ...(o.simple ? [] : [tools(host, svg, table, rows, series, o, open), table]));
+    ...(o.simple ? [] : [tools(host, svg, table, data.rows, data.series, o, open), table]));
   host.classList.remove("loading");
 
   let active = -1, targets = [], width = 0, played = false;
@@ -394,7 +474,7 @@ export function lineChart(host, rows, series, o) {
 /* Small line and area without axes, drawn to the edges of its card. options: max, format, ends (text below the first and last point), ref */
 export function sparkChart(host, rows, series, o) {
   host.classList.add("bleed");
-  mount(host, rows, series, { ...o, simple: true }, (svg, w, activate) => {
+  mount(host, rows, series, o, (svg, w, activate) => {
     const height = 124, bottom = 96, x = (i) => (i * w) / (rows.length - 1), y = (v) => bottom - (v / o.max) * (bottom - 8);
     const key = o.draws || series[0].key, area = gradients(svg, [key], "area"), points = rows.map((r, i) => [x(i), y(r.values[series[0].key].estimate)]);
     const g = draw(svg, "g", { class: key });
@@ -504,6 +584,49 @@ export function scaleChart(host, rows, series, o) {
       return g;
     });
     size(svg, w, Math.ceil(rows.length / across) * h);
+    return targets;
+  });
+}
+
+/* A panel for each series on one shared logarithmic scale: a dot for the estimate, a line for its 95% range, and a dashed line at 1.
+   The dot is hollow when the range includes 1. The panels are side by side, or one above the other on a narrow screen.
+   options: low, high, ticks, tick, format */
+export function forestChart(host, rows, series, o) {
+  const legendItems = [{ key: "pwd", name: "Clearly higher odds" }, { key: "pwd hollow", name: "Could be no difference" }];
+  mount(host, rows, series, { ...o, legendItems }, (svg, w, activate) => {
+    const wide = w > 640, names = wide ? 200 : 0, gap = 32, panel = wide ? (w - names - gap * (series.length - 1)) / series.length : w;
+    const h = wide ? 52 : 60, top = 34, foot = 28, tall = top + rows.length * h + foot, pad = 12;
+    const at = (v) => pad + (Math.log(Math.max(o.low, Math.min(o.high, v)) / o.low) / Math.log(o.high / o.low)) * (panel - 2 * pad);
+    const corner = (k) => (wide ? [names + k * (panel + gap), 0] : [0, k * (tall + 24)]);
+    const targets = rows.map(() => draw(svg, "g"));
+    rows.forEach((_, i) => {
+      if (wide) draw(targets[i], "rect", { class: "hover", x: -8, y: top + i * h, width: w + 16, height: h, rx: 10 });
+      else series.forEach((_, k) => draw(targets[i], "rect", { class: "hover", x: -8, y: corner(k)[1] + top + i * h, width: w + 16, height: h, rx: 10 }));
+    });
+    series.forEach((s, k) => {
+      const [x, y] = corner(k), bottom = y + tall - foot;
+      draw(svg, "text", { x: wide ? x + pad : 0, y: y + 16, class: "group" }, s.name);
+      for (const c of o.ticks) {
+        draw(svg, "line", { class: c === 1 ? "ref" : "gridline", x1: x + at(c), x2: x + at(c), y1: y + top - 4, y2: bottom });
+        draw(svg, "text", { x: x + at(c), y: bottom + 18, class: "tick", "text-anchor": "middle" }, o.tick(c));
+      }
+    });
+    rows.forEach((r, i) => {
+      const g = draw(svg, "g");
+      if (wide) label(g, r.label, 0, top + i * h + 35, names - 8, { class: "strong" });
+      series.forEach((s, k) => {
+        const [x, y] = corner(k), v = r.values[s.key], row = y + top + i * h, cy = row + (wide ? 30 : 40), sure = v.ci_low > 1 || v.ci_high < 1;
+        const mark = draw(g, "g", { class: sure ? "pwd" : "pwd hollow" });
+        const now = { at: x + at(v.estimate), low: x + at(v.ci_low), high: x + at(v.ci_high) };
+        const range = draw(mark, "rect", { class: "span", x: now.low, y: cy - 2, width: now.high - now.low, height: 4, rx: 2 }), dot = draw(mark, "circle", { class: "mark", cx: now.at, cy, r: 7 });
+        if (!wide) draw(g, "text", { x: 0, y: row + 20, class: "strong" }, r.label);
+        const text = draw(g, "text", { x: wide ? now.at : w, y: wide ? cy - 13 : row + 20, class: "strong num", "text-anchor": wide ? "middle" : "end" }, o.format(v.estimate));
+        spread(`${r.label}|${s.key}`, now, x + at(1), i * 60 + k * 40, { dot, range, text: wide ? text : null });
+        if (!wide) fade(text, i * 60 + 300);
+        onPoint(draw(g, "rect", { x: wide ? 0 : x, y: row, width: w, height: h, fill: "transparent" }), (e) => activate(i, e.clientX, e.clientY));
+      });
+    });
+    size(svg, w, wide ? tall : series.length * (tall + 24) - 24);
     return targets;
   });
 }

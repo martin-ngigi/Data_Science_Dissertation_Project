@@ -78,4 +78,6 @@ if __name__ == "__main__":
           f"keyboard problems on {len(keyboard)} pages; sideways scrolling on {len(report['sideways_scroll'])}")
     for v in report["violations"]:
         print(f"  {v['page']} [{v['view']}] {v['rule']} ({v['impact']}, {v['elements']}): {v['example']}\n     {v['why']}")
+    for where in report["sideways_scroll"]:
+        print(f"  {where} scrolls sideways")
     sys.exit(bool(report["violations"] or keyboard or report["sideways_scroll"]))

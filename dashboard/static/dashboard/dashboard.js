@@ -1,11 +1,13 @@
 /* Fills the pages from the REST API. Every number on screen comes from a response; none is written here. */
-import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
+import { butterflyChart, cohortChart, columnChart, donutChart, dumbbellChart, el, forestChart, lineChart, mapChart, pictogram, pieChart, pushChart, rankChart, rowChart, scaleChart, scatterChart, skylineChart, sparkChart } from "./charts.js";
 import { appear, focusIn, revealOnScroll, slidingThumb } from "./motion.js";
 import { connectReading, language, t } from "./reading.js";
 import { connectTitle } from "./title.js";
+import { connectFinder } from "./finder.js";
 
 connectReading();
 connectTitle();
+connectFinder();
 
 document.querySelectorAll(".segmented").forEach(slidingThumb);
 revealOnScroll(document.querySelectorAll("main .card, main .list, h2.section, .section-row, .section-text, .tile-note"));
@@ -24,6 +26,7 @@ const NON = { key: "non", name: "Without disabilities" };
 const BOTH = [PWD, NON];
 const ALL = [{ key: "non", name: "All adults" }];
 const pair = (r) => ({ pwd: r.persons_with_disabilities, non: r.without_disabilities });
+const TESTED = "The last line in each cell is the number of people in the survey that the model was tested on. These results are not weighted.";
 const EXCLUDED = { digital: "digitally excluded", financial: "financially excluded" }, EXCLUDED_SW = { digital: "waliotengwa kidijitali", financial: "waliotengwa kifedha" };
 
 /* ---------- Loading ---------- */
@@ -181,15 +184,21 @@ function linkChart(id) {
 function overview() {
   load(["digital", "financial", "share", "people", "sample"], () => Promise.all([get("summary"), get("composition"), get("prevalence"),
     ...["digital", "financial"].map((outcome) => get("breakdown", { outcome, by: "age" }))]), ([d, parts, ages, digital, financial]) => {
-    const ends = ["Age 18–25", "Over 55"], byAge = (b) => b.categories.map((c) => ({ label: `Age ${c.category.toLowerCase()}`, values: { pwd: c.persons_with_disabilities } }));
+    const ends = ["Age 18–25", "Over 55"], byAge = (b) => b.categories.map((c) => ({ label: `Age ${c.category.toLowerCase()}`, values: pair(c) }));
+    const bare = (r) => ({ ...r, label: r.label.replace(/^Age (.)/, (_, c) => c.toUpperCase()) }); // the column is already headed Age
     for (const [outcome, rows, max] of [["digital", byAge(digital), 100], ["financial", byAge(financial), 45]]) {
-      const v = pair(d[`${outcome}ly_excluded_percent`]);
-      stat($(outcome), pct(v.pwd.estimate), "of persons with disabilities", (chart) => sparkChart(chart, rows, [{ key: "pwd", name: EXCLUDED[outcome] }], { max, format: pct, ends, label: `Persons with disabilities ${EXCLUDED[outcome]}, by age` }),
-        say(`+${(v.pwd.estimate - v.non.estimate).toFixed(1)} points`, `+${(v.pwd.estimate - v.non.estimate).toFixed(1)} pointi`));
+      const v = pair(d[`${outcome}ly_excluded_percent`]), gap = `+${(v.pwd.estimate - v.non.estimate).toFixed(1)}`, [p, n] = [pct(v.pwd.estimate), pct(v.non.estimate)];
+      const meaning = [el("strong", {}, say(`${gap} points`, `${gap} pointi`)), say(` is the difference between persons with disabilities (${p}) and people without disabilities (${n}).`, ` ni tofauti kati ya watu wenye ulemavu (${p}) na watu wasio na ulemavu (${n}).`)];
+      stat($(outcome), pct(v.pwd.estimate), "of persons with disabilities", (chart) => sparkChart(chart, rows, [{ key: "pwd", name: EXCLUDED[outcome] }], { max, format: pct, ends, meaning, first: "Age", label: `Persons with disabilities ${EXCLUDED[outcome]}, by age`,
+        table: { rows: [{ label: "All ages", values: v }, ...rows.map(bare)], series: BOTH } }),
+        say(`${gap} points`, `${gap} pointi`));
     }
-    const all = parts.compositions.disability.groups[0].shares.pwd.estimate;
-    stat($("share"), pct(all), "of all adults in Kenya", (chart) => sparkChart(chart, ages.ages.map((a) => ({ label: `Age ${a.age.toLowerCase()}`, note: `${count(a.n)} people`, values: { non: a } })), [{ key: "non", name: "have a disability" }], { max: 20, format: pct, ends, label: "Share of adults with a disability, by age" }),
-      say(`1 in ${Math.round(100 / all)}`, `1 kati ya ${Math.round(100 / all)}`));
+    const everyone = parts.compositions.disability.groups[0].shares.pwd, all = everyone.estimate;
+    const shares = ages.ages.map((a) => ({ label: `Age ${a.age.toLowerCase()}`, note: `${count(a.n)} people`, values: { non: a } }));
+    const oneIn = Math.round(100 / all), meaning = [el("strong", {}, say(`1 in ${oneIn}`, `1 kati ya ${oneIn}`)), say(` is another way to say ${pct(all)}: about one adult in every ${oneIn} has a disability.`, ` ni njia nyingine ya kusema ${pct(all)}: takriban mtu mzima mmoja kati ya ${oneIn} ana ulemavu.`)];
+    stat($("share"), pct(all), "of all adults in Kenya", (chart) => sparkChart(chart, shares, [{ key: "non", name: "have a disability" }], { max: 20, format: pct, ends, meaning, first: "Age", label: "Share of adults with a disability, by age",
+      table: { rows: [{ label: "All ages", values: { non: everyone } }, ...shares.map(bare)], series: [{ key: "non", name: "Adults with a disability" }] } }),
+      say(`1 in ${oneIn}`, `1 kati ya ${oneIn}`));
     $("people").classList.add("people-chart");
     pictogram($("people"), ["digital", "financial"].flatMap((outcome) => {
       const v = pair(d[`${outcome}ly_excluded_percent`]), name = EXCLUDED[outcome][0].toUpperCase() + EXCLUDED[outcome].slice(1);
@@ -221,7 +230,7 @@ function overview() {
   linkChart("link");
   load(["recall-type"], () => get("fairness", { outcome: "financial", model: "xgboost" }), (d) =>
     donutChart($("recall-type"), d.groups.filter((g) => g.family === "disability").map((g) => ({ label: { ...SHORT_TYPES, "All persons with disabilities": "All types", "No disability": "None" }[g.label] || g.label, note: `${count(g.excluded)} excluded people`,
-      values: { [g.pwd_only ? "pwd" : "non"]: asPercent(g.recall) } })), BOTH, { small: true, format: whole, first: "Type of disability", label: "Excluded people found by the model, by type of disability" }));
+      values: { [g.pwd_only ? "pwd" : "non"]: asPercent(g.recall) } })), BOTH, { small: true, note: TESTED, format: whole, first: "Type of disability", label: "Excluded people found by the model, by type of disability" }));
   load(["insights"], () => Promise.all([get("indicators"), get("counties", { outcome: "digital" }), get("factors", { outcome: "digital" }),
     get("fairness", { outcome: "financial", model: "xgboost" })]), ([services, counties, factors, fairness]) => {
     const gap = (i) => i.without_disabilities.estimate - i.persons_with_disabilities.estimate;
@@ -388,15 +397,11 @@ function factors() {
   linkChart("link");
   compositionColumns("schooling", "education");
   filters(["outcome", "weight"], ({ outcome, weight }, changed) => {
-    load(["stages", "by-type"], () => get("factors", { outcome, weight }), (d) => {
+    load(["stages"], () => get("factors", { outcome, weight }), (d) => {
       const s = d.stages;
       $("stages-caption").textContent = `Odds of being ${EXCLUDED[outcome]}, persons with disabilities compared with others (always full weights)`;
       lineChart($("stages"), [["No controls", s.unadjusted], ["Same age", s.age_adjusted], ["Same in all", s.fully_adjusted]]
         .map(([label, v]) => ({ label, values: { pwd: v } })), pwd, { max: 4, ticks: [0, 1, 2, 3, 4], format: ratio, tick: String, values: true, floor: 1, ref: { value: 1, label: "No difference" }, first: "Controls", label: "Odds ratio as controls are added" });
-      const rows = [["Any disability", d.any_disability], ...Object.entries(d.by_disability_type)];
-      const verdict = (v) => (v.ci_low > 1 ? "Clearly higher odds" : v.ci_high < 1 ? "Clearly lower odds" : "Could be no difference");
-      scaleChart($("by-type"), rows.map(([label, v]) => ({ label, text: verdict(v), values: { pwd: v } })), pwd,
-        { low: 0.5, cuts: [1, 1.5, 2], high: 4, tick: (c) => (c === 1 ? "1 (same)" : String(c)), format: ratio, first: "Type", label: "Adjusted odds ratio by type of disability" });
     });
     load(["parts"], () => get("decomposition", { outcome, weight }), (d) => {
       const rest = d.parts.find((p) => p.factor === "Not explained").points;
@@ -406,15 +411,28 @@ function factors() {
         { format: (v) => v.toFixed(1), values: true, ends: ["← Narrows the gap", "Widens the gap →"], label: `Parts of the gap in ${outcome} exclusion, in percentage points` });
     });
     if (changed === "outcome") return;
+    // both outcomes with the chosen weights; the data table lists all three weightings
+    const kinds = { trimmed: "Trimmed weights", full: "Full weights", unweighted: "No weights" }, outcomes = Object.keys(EXCLUDED);
+    load(["by-type"], () => Promise.all(Object.keys(kinds).map((k) => Promise.all(outcomes.map((o) => get("factors", { outcome: o, weight: k }))))), (all) => {
+      const series = [{ key: "digital", name: "Digital exclusion" }, { key: "financial", name: "Financial exclusion" }];
+      const rowsOf = (kind) => {
+        const found = all[Object.keys(kinds).indexOf(kind)].map((d) => ({ "Any disability": d.any_disability, ...d.by_disability_type }));
+        return Object.keys(found[0]).map((label) => ({ label, values: Object.fromEntries(outcomes.map((o, i) => [o, found[i][label]])) }));
+      };
+      const every = Object.keys(kinds).flatMap((kind) => rowsOf(kind).map((r) => ({ ...r, label: `${t(r.label)} · ${t(kinds[kind])}` })));
+      $("by-type-caption").textContent = `Odds of exclusion compared with people without disabilities, after all controls (${kinds[weight].toLowerCase()})`;
+      forestChart($("by-type"), rowsOf(weight), series, { low: 0.5, high: 4, ticks: [0.5, 1, 2, 4], tick: (c) => (c === 1 ? "1 (same)" : String(c)), format: ratio, first: "Type and weighting",
+        table: { rows: every, series }, label: "Adjusted odds ratios for digital and financial exclusion by type of disability" });
+    });
     load(["paths"], () => get("mediation", { weight }), (d) => {
       $("paths-caption").textContent = `Change in the financial score for persons with disabilities. About ${share(d.share_mediated)} passes through digital finance.`;
       const rows = [["Direct", d.direct], ["Digital finance", d.indirect, d.direct.estimate], ["Total", d.total]].map(([label, v, from]) => ({ label, from, values: { pwd: v } }));
       columnChart($("paths"), rows, [{ key: "pwd", name: "Points" }], { max: 0.3, ticks: [0, 0.1, 0.2, 0.3], format: (v) => v.toFixed(3), tick: (t) => t.toFixed(1), whiskers: true, values: true, first: "Path", label: "Direct and indirect parts of the total association" });
     });
     load(["transfer-share", "transfer-bank"], () => get("cash-transfers", { weight }), (d) => {
-      const v = pair(d.receives_transfer_percent), b = d.bank_use_percent_among_persons_with_disabilities;
-      donutChart($("transfer-share"), [{ label: "With disabilities", values: { pwd: { estimate: v.pwd } } }, { label: "Without disabilities", values: { non: { estimate: v.non } } }], BOTH, { format: whole, label: "Share receiving a cash transfer" });
-      columnChart($("transfer-bank"), [["Receives a transfer", b.receives_transfer], ["No transfer", b.no_transfer]].map(([label, x]) => ({ label, values: { pwd: { estimate: x } } })), [PWD], { max: 75, ticks: [0, 25, 50, 75], format: whole, label: "Bank use among persons with disabilities" });
+      const v = pair(d.receives_transfer_percent), b = d.bank_use_percent_among_persons_with_disabilities, n = pair(d.people.receives_transfer), used = d.people.bank_use_among_persons_with_disabilities;
+      donutChart($("transfer-share"), [{ label: "With disabilities", values: { pwd: { estimate: v.pwd, ...n.pwd } } }, { label: "Without disabilities", values: { non: { estimate: v.non, ...n.non } } }], BOTH, { format: whole, label: "Share receiving a cash transfer" });
+      columnChart($("transfer-bank"), ["receives_transfer", "no_transfer"].map((k) => ({ label: k === "no_transfer" ? "No transfer" : "Receives a transfer", values: { pwd: { estimate: b[k], ...used[k] } } })), [PWD], { max: 75, ticks: [0, 25, 50, 75], format: whole, label: "Bank use among persons with disabilities" });
     });
   });
 }
@@ -425,15 +443,16 @@ function models() {
   filters(["outcome", "model", "family"], ({ outcome, model, family }, changed) => {
     if (changed !== "family") load(["recall", "precision", "performance"], () => get("models", { outcome }), (d) => {
       const m = d.models[model];
-      const split = (title, v, yes, no) => (chart) => pieChart(chart, [{ label: title, values: { non: { estimate: v * 100 }, rest: { estimate: 100 - v * 100 } } }],
-        [{ key: "non", name: yes }, { key: "rest", name: no }], { format: whole, label: title });
-      stat($("recall"), share(m.recall), `of ${EXCLUDED[outcome]} people are found (recall)`, split("Excluded people", m.recall, "Found", "Missed"));
-      stat($("precision"), share(m.precision), `of flagged people are really ${EXCLUDED[outcome]} (precision)`, split("Flagged people", m.precision, "Really excluded", "False alarm"));
+      const { found, excluded, flagged } = m.people;
+      const split = (title, v, n, yes, no) => (chart) => pieChart(chart, [{ label: title, values: { non: { estimate: v * 100, people: found, n }, rest: { estimate: 100 - v * 100, people: n - found, n } } }],
+        [{ key: "non", name: yes }, { key: "rest", name: no }], { format: whole, note: TESTED, label: title });
+      stat($("recall"), share(m.recall), `of ${EXCLUDED[outcome]} people are found (recall)`, split("Excluded people", m.recall, excluded, "Found", "Missed"));
+      stat($("precision"), share(m.precision), `of flagged people are really ${EXCLUDED[outcome]} (precision)`, split("Flagged people", m.precision, flagged, "Really excluded", "False alarm"));
       $("performance-caption").textContent = `Area under the precision–recall curve, tested on ${count(d.n_test)} people not used for training`;
       $("performance").replaceChildren(...Object.entries(d.models).map(([k, v]) => {
         const host = el("div", { class: "stat" }), p = v.pr_auc;
         queueMicrotask(() => stat(host, ratio(p.estimate), `95% range ${ratio(p.ci_low)} to ${ratio(p.ci_high)}`, (chart) => sparkChart(chart, v.curve.map((c) => ({ label: `When ${share(c.recall)} are found`, values: { non: { estimate: c.precision * 100 } } })),
-          [{ key: "non", name: "of flags are correct" }], { max: 100, ref: d.prevalence * 100, format: whole, ends: ["10% found", "100% found"], label: `${MODELS[k]}: share of correct flags as more excluded people are found` }), `${ratio(p.estimate - d.prevalence)} over guessing`));
+          [{ key: "non", name: "of flags are correct" }], { simple: true, max: 100, ref: d.prevalence * 100, format: whole, ends: ["10% found", "100% found"], label: `${MODELS[k]}: share of correct flags as more excluded people are found` }), `${ratio(p.estimate - d.prevalence)} over guessing`));
         return el("section", { class: "card" }, el("h3", { class: "eyebrow" }, MODELS[k]), host);
       }));
     });
@@ -455,11 +474,11 @@ function models() {
 }
 
 /* One measure of model performance for the groups of one family, with the 95% range of each. */
-const asPercent = (v) => ({ estimate: v.estimate * 100, ci_low: v.ci_low * 100, ci_high: v.ci_high * 100 });
+const asPercent = (v) => ({ ...v, estimate: v.estimate * 100, ci_low: v.ci_low * 100, ci_high: v.ci_high * 100 });
 const SHORT_TYPES = { "Cognitive or communication": "Cognitive", "All persons with disabilities": "All with disabilities" };
 
 function groupChart(id, all, family, key, name) {
-  const groups = all.filter((g) => g.family === family), options = { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, gap: true, first: "Group", label: `${name} by ${family}` };
+  const groups = all.filter((g) => g.family === family), options = { max: 100, note: TESTED, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, gap: true, first: "Group", label: `${name} by ${family}` };
   if (family === "disability") {
     return columnChart($(id), groups.map((g) => ({ label: SHORT_TYPES[g.label] || g.label, note: `${count(g.excluded)} excluded people${g.small_group ? ", small group" : ""}`,
       values: { [g.pwd_only ? "pwd" : "non"]: asPercent(g[key]) } })), BOTH, options);
@@ -481,8 +500,8 @@ function disabilityModels(outcome) {
       [{ key: "pwd", name: "Used here" }, { key: "non", name: "Other ways to learn from many people" }, { key: "place", name: "Learns only from persons with disabilities" }], { max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], format: ratio, tick: String, whiskers: true, values: true, ref: { value: d.prevalence, label: `Guessing ${ratio(d.prevalence)}` }, first: "Training", label: "Precision by training approach" });
     const j = d.joint_model;
     $("joint-text").textContent = `One model sorts each person into one of four profiles, so that digital and financial inclusion are predicted together. It names the right profile for ${share(j.accuracy)} of persons with disabilities. Always naming the most common profile would be right for ${share(j.accuracy_of_group_average)}. Similar columns mean that the model expects the right number of people in each profile.`;
-    columnChart($("joint"), j.profiles.map((p) => ({ label: p.label, note: `${count(p.n)} people`, values: { pwd: { estimate: p.predicted_percent }, national: { estimate: p.observed_percent } } })),
-      [{ key: "pwd", name: "Predicted" }, { key: "national", name: "Actual" }], { max: 75, ticks: [0, 25, 50, 75], format: whole, tick: whole, values: true, first: "Profile", label: "Predicted and actual share of each profile" });
+    columnChart($("joint"), j.profiles.map((p) => ({ label: p.label, note: `${count(p.n)} people`, values: { pwd: { estimate: p.predicted_percent, people: p.predicted_people, n: d.n }, national: { estimate: p.observed_percent, people: p.n, n: d.n } } })),
+      [{ key: "pwd", name: "Predicted" }, { key: "national", name: "Actual" }], { max: 75, ticks: [0, 25, 50, 75], format: whole, note: TESTED, tick: whole, values: true, first: "Profile", label: "Predicted and actual share of each profile" });
   });
 }
 
@@ -492,7 +511,7 @@ function serviceGroups() {
     $("group-tiles").replaceChildren(...d.groups.map((g) => el("div", { class: "tile" }, el("p", { class: "eyebrow" }, g.name), el("p", { class: "value" }, whole(g.share_percent)),
       el("p", { class: "unit" }, `${g.description} Average age ${g.average_age}.`))));
     const columns = Object.entries(GROUP_SERVICES).map(([key, short]) => ({ key, short, name: d.groups[0].services.find((s) => s.code === key).label }));
-    cohortChart($("group-table"), d.groups.map((g) => ({ label: g.name, side: whole(g.share_percent), note: `${count(g.n)} people`, values: Object.fromEntries(g.services.map((s) => [s.code, { estimate: s.percent }])) })),
+    cohortChart($("group-table"), d.groups.map((g) => ({ label: g.name, side: whole(g.share_percent), n: g.n, note: `${count(g.n)} people`, values: Object.fromEntries(g.services.map((s) => [s.code, { estimate: s.percent }])) })),
       columns, { format: whole, first: "Group", side: "Share", label: "Use of services in each group" });
   });
 }
@@ -510,7 +529,7 @@ function cutoffs(outcome) {
       : `A separate cut-off helps most for ${(SHORT_TYPES[mostHelped.group] || mostHelped.group).toLowerCase()} disability: people found rise from ${share(mostHelped.recall.estimate)} to ${share(of("by_type", mostHelped.group).recall.estimate)}. The cost is more false alarms, which rise from ${share(one.false_positive_rate.estimate)} to ${share(by.false_positive_rate.estimate)} among all persons with disabilities. One lower cut-off for everyone reaches a similar result, but flags ${share(of("single_lower", "All adults").flagged.estimate)} of all adults instead of ${share(of("by_type", "All adults").flagged.estimate)}.`;
     columnChart($("mitigation"), policy.single.groups.filter((g) => g.group !== "All adults").map((g) => ({ label: SHORT_TYPES[g.group] || g.group, note: `${count(g.excluded)} excluded people`,
       values: Object.fromEntries(d.policies.map((p) => [POLICY_KEYS[p.code], asPercent(of(p.code, g.group).recall)])) })), d.policies.map((p) => ({ key: POLICY_KEYS[p.code], name: p.label })),
-      { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, whiskers: true, values: true, first: "Group", label: "People found with three ways to set the cut-off" });
+      { max: 100, ticks: [0, 25, 50, 75, 100], tick: whole, format: whole, note: TESTED, whiskers: true, values: true, first: "Group", label: "People found with three ways to set the cut-off" });
   });
   load(["slider-found", "slider-alarms"], () => get("thresholds", { outcome }), (d) => {
     const slider = $("cutoff"), own = d.cutoffs.reduce((a, c, i) => (Math.abs(c - d.model_cutoff) < Math.abs(d.cutoffs[a] - d.model_cutoff) ? i : a), 0);
@@ -523,9 +542,9 @@ function cutoffs(outcome) {
       $("cutoff-value").textContent = text;
       slider.setAttribute("aria-valuetext", text);
       $("cutoff-reset").hidden = i === own;
-      for (const [id, key, name] of [["slider-found", "recall", "People found"], ["slider-alarms", "false_positive_rate", "False alarms"]]) {
-        rowChart($(id), d.groups.map((g) => ({ label: SHORT_TYPES[g.type] || g.type, note: `${count(g.excluded)} excluded people`, values: { [g.type === "No disability" ? "non" : "pwd"]: { estimate: g[key][i] * 100 } } })), BOTH,
-          { max: 100, format: whole, oneValue: true, legend: false, first: "Type", title: `${name} at a cut-off of ${text}`, label: `${name} at a cut-off of ${text}` });
+      for (const [id, key, name, people, of] of [["slider-found", "recall", "People found", "found", (g) => g.excluded], ["slider-alarms", "false_positive_rate", "False alarms", "false_alarms", (g) => g.n - g.excluded]]) {
+        rowChart($(id), d.groups.map((g) => ({ label: SHORT_TYPES[g.type] || g.type, note: `${count(g.excluded)} excluded people`, values: { [g.type === "No disability" ? "non" : "pwd"]: { estimate: g[key][i] * 100, people: g[people][i], n: of(g) } } })), BOTH,
+          { max: 100, format: whole, note: TESTED, oneValue: true, legend: false, first: "Type", title: `${name} at a cut-off of ${text}`, label: `${name} at a cut-off of ${text}` });
       }
     };
     slider.oninput = show;

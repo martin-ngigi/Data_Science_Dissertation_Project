@@ -27,7 +27,7 @@
   <div class="chart" id="access"></div>
 </section>
 </div>
-<h2 class="section">At a glance</h2>
+<h2 class="section" id="part-at-a-glance">At a glance</h2>
 <p class="section-text has-easy">How the two kinds of exclusion overlap, and where persons with disabilities fall behind in digital use.</p><p class="section-text easy">This part shows who is left out, and where.</p>
 <section class="card" aria-labelledby="overlap-title">
   <h2 id="overlap-title">Digital and financial exclusion together</h2>
@@ -41,7 +41,7 @@
   <p class="description has-easy">Persons with disabilities are on the left and others on the right. Most people in both groups take the first step and own a phone, but each later step loses more persons with disabilities. The figure in the middle is the gap in percentage points.</p><p class="description easy">Most people own a phone. Fewer people use the internet. The gap grows at each step.</p>
   <div class="chart" id="ladder"></div>
 </section>
-<h2 class="section">Map of Kenya</h2>
+<h2 class="section" id="part-map-of-kenya">Map of Kenya</h2>
 <p class="section-text has-easy">Choose what to show, then select a county to see how it compares with the whole country or with another county.</p><p class="section-text easy">Pick a topic. Then pick a county.</p>
 <section class="card map-card" aria-labelledby="map-title">
   <div class="map-main">
@@ -60,7 +60,7 @@
     <div class="chart" id="others"></div>
   </div>
   <div class="map-foot">
-    <h2>Highest and lowest</h2>
+    <h2 id="extremes-title">Highest and lowest</h2>
     <p class="description" id="extremes-text"></p>
     <div class="grid two"><div><h3>Highest</h3><div class="chart" id="highest"></div></div><div><h3>Lowest</h3><div class="chart" id="lowest"></div></div></div>
   </div>
@@ -71,9 +71,9 @@
   <p class="description has-easy">Each dot is one county. Dots further right have more digital exclusion, and dots higher up have more financial exclusion. The dots tend to rise from left to right, so counties with more of one often have more of the other. This describes counties and not individual people.</p><p class="description easy">Each dot is one county. Places with little digital use often have little use of money services too.</p>
   <div class="chart" id="scatter"></div>
 </section>
-<h2 class="section">What stands out</h2>
+<h2 class="section" id="part-what-stands-out">What stands out</h2>
 <ul class="list" id="insights"></ul>
-<h2 class="section">Who is affected</h2>
+<h2 class="section" id="part-who-is-affected">Who is affected</h2>
 <p class="section-text has-easy">Disability becomes more common with age, and exclusion differs between types of disability.</p><p class="section-text easy">Older people have more disabilities. Some groups are left out more than others.</p>
 <div class="grid two">
 <section class="card" aria-labelledby="prevalence-title">
@@ -101,7 +101,7 @@
   <div class="chart" id="types-financial"></div>
 </section>
 </div>
-<h2 class="section">Schooling, wealth and services</h2>
+<h2 class="section" id="part-schooling-wealth-and-services">Schooling, wealth and services</h2>
 <p class="section-text has-easy">The same gap appears when people with similar schooling or wealth are compared.</p><p class="section-text easy">The gap is still there when people have the same schooling or money.</p>
 <div class="grid two">
 <section class="card" aria-labelledby="by-education-title">
@@ -137,7 +137,7 @@
   <div class="chart" id="dist-financial"></div>
 </section>
 </div>
-<h2 class="section">Links and predictions</h2>
+<h2 class="section" id="part-links-and-predictions">Links and predictions</h2>
 <p class="section-text has-easy">How the two kinds of inclusion relate, and whether a computer model can find the people at risk.</p><p class="section-text easy">Do digital use and money services go together? Can a computer find people who need help?</p>
 <div class="grid two">
 <section class="card" aria-labelledby="link-title">
@@ -153,7 +153,7 @@
   <div class="chart" id="recall-type"></div>
 </section>
 </div>
-<h2 class="section">About the results</h2>
+<h2 class="section" id="part-about-the-results">About the results</h2>
 <div class="card about">
   <dl id="sample" class="facts"></dl>
   <dl>
@@ -170,6 +170,6 @@
     <li><a href="https://www.washingtongroup-disability.com/" rel="external">Washington Group Short Set on Functioning</a><span>The six questions on everyday activities that define disability, asked in the survey.</span></li>
     <li><a href="https://github.com/Shelmith-Kariuki/rKenyaCensus" rel="external">rKenyaCensus</a><span>County outlines from the 2019 Kenya Population and Housing Census, MIT licence.</span></li>
   </ul>
-  <p><a href="{% url 'docs' %}">API documentation</a></p>
+  <p><a href="{% url 'docs' %}" target="_blank" rel="noopener">API documentation<span class="visually-hidden"> (opens in a new tab)</span></a></p>
 </div>
 {% endblock %}
